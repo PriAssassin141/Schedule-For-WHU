@@ -5,6 +5,7 @@ import 'package:class_manager/screens/discover_screen.dart';
 import 'package:class_manager/screens/home_screen.dart';
 import 'package:class_manager/screens/mine_screen.dart';
 import 'package:class_manager/state/app_state.dart';
+import 'package:class_manager/models/app_settings.dart';
 import 'package:class_manager/theme/palette.dart';
 import 'package:class_manager/widgets/app_background.dart';
 import 'package:class_manager/widgets/lens_dock.dart';
@@ -22,7 +23,9 @@ class _RootShellState extends State<RootShell> {
 
   @override
   Widget build(BuildContext context) {
-    final settings = context.watch<AppState>().settings;
+    final settings = context.select<AppState, AppSettings>(
+      (state) => state.settings,
+    );
     return Scaffold(
       backgroundColor: Colors.transparent,
       extendBody: true,
@@ -30,11 +33,13 @@ class _RootShellState extends State<RootShell> {
         fit: StackFit.expand,
         children: [
           // 全局饱和度滤镜
-          ColorFiltered(
-            colorFilter: ColorFilter.matrix(
-              saturationMatrix(settings.saturation),
+          RepaintBoundary(
+            child: ColorFiltered(
+              colorFilter: ColorFilter.matrix(
+                saturationMatrix(settings.saturation),
+              ),
+              child: const AppBackground(),
             ),
-            child: const AppBackground(),
           ),
           IndexedStack(
             index: _tab,

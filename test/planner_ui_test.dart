@@ -405,6 +405,20 @@ void main() {
         state.settings.copyWith(todoCalendarView: view),
       );
       await tester.pumpAndSettle();
+      if (view == TodoCalendarView.day || view == TodoCalendarView.week) {
+        expect(
+          tester
+              .getSize(find.byKey(const ValueKey('todo_date_headers')))
+              .height,
+          lessThanOrEqualTo(32),
+        );
+        expect(
+          tester
+              .getSize(find.byKey(const ValueKey('todo_date_navigation')))
+              .height,
+          lessThanOrEqualTo(40),
+        );
+      }
       expect(tester.takeException(), isNull);
     }
     await tester.tap(find.byKey(const ValueKey('todo_month_1')));

@@ -81,7 +81,16 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await tester.ensureVisible(find.byKey(const ValueKey('lens_material')));
+    await tester.scrollUntilVisible(
+      find.byKey(const ValueKey('lens_material')),
+      250,
+      scrollable: find
+          .descendant(
+            of: find.byType(PersonalizationScreen),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
     await tester.pumpAndSettle();
     expect(find.text('自定义'), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey('lens_material')));

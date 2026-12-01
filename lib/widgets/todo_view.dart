@@ -118,7 +118,7 @@ class TodoHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final date = context.watch<AppState>().agendaDate;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(12, 10, 12, 0),
+      padding: const EdgeInsets.fromLTRB(12, 6, 12, 0),
       child: Row(
         children: [
           Expanded(
@@ -129,7 +129,7 @@ class TodoHeader extends StatelessWidget {
                 '${date.year}年${date.month}月',
                 style: const TextStyle(
                   color: Colors.white,
-                  fontSize: 22,
+                  fontSize: 19,
                   fontWeight: FontWeight.w800,
                 ),
               ),
@@ -323,9 +323,20 @@ class _TodoViewState extends State<TodoView> {
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 8),
           child: Row(
+            key: const ValueKey('todo_date_navigation'),
             children: [
               IconButton(
                 key: const ValueKey('todo_previous'),
+                padding: EdgeInsets.zero,
+                constraints: const BoxConstraints.tightFor(
+                  width: 36,
+                  height: 36,
+                ),
+                style: IconButton.styleFrom(
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  minimumSize: const Size(36, 36),
+                ),
+                iconSize: 20,
                 tooltip: '上一页',
                 onPressed: () => _step(-1),
                 icon: const Icon(Icons.chevron_left, color: Colors.white70),
@@ -339,20 +350,41 @@ class _TodoViewState extends State<TodoView> {
                       : view == TodoCalendarView.week
                       ? '${fmtDate(calendarMonday(date))} 起'
                       : '${fmtDate(date)} ${weekdayName(date.weekday)}',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                   textAlign: TextAlign.center,
                   style: const TextStyle(
                     color: Colors.white,
-                    fontWeight: FontWeight.w700,
+                    fontWeight: FontWeight.w600,
+                    fontSize: 12,
                   ),
                 ),
               ),
               IconButton(
                 key: const ValueKey('todo_next'),
+                padding: EdgeInsets.zero,
+                constraints: const BoxConstraints.tightFor(
+                  width: 36,
+                  height: 36,
+                ),
+                style: IconButton.styleFrom(
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  minimumSize: const Size(36, 36),
+                ),
+                iconSize: 20,
                 tooltip: '下一页',
                 onPressed: () => _step(1),
                 icon: const Icon(Icons.chevron_right, color: Colors.white70),
               ),
               TextButton(
+                style: TextButton.styleFrom(
+                  textStyle: Theme.of(
+                    context,
+                  ).textTheme.labelLarge?.copyWith(fontSize: 12),
+                  padding: const EdgeInsets.symmetric(horizontal: 8),
+                  minimumSize: const Size(44, 36),
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                ),
                 onPressed: () => state.setAgendaDate(DateTime.now()),
                 child: const Text('今天'),
               ),
@@ -450,28 +482,30 @@ class _TodoViewState extends State<TodoView> {
         ? 0
         : spans.map((s) => s.lane).reduce(math.max) + 1;
     final height = mini ? 5.0 : 30.0;
-    return SizedBox(
-      height: lanes * height,
-      child: LayoutBuilder(
-        builder: (ctx, box) => Stack(
-          children: [
-            for (final span in spans)
-              Positioned(
-                left: span.firstDay * box.maxWidth / days + 1,
-                width:
-                    (span.lastDay - span.firstDay + 1) * box.maxWidth / days -
-                    2,
-                top: span.lane * height,
-                height: height - 2,
-                child: mini
-                    ? ColoredBox(
-                        color: Color(
-                          span.task.event.colorValue,
-                        ).withValues(alpha: span.task.completed ? 0.25 : 0.8),
-                      )
-                    : _bar(span.task, small: true),
-              ),
-          ],
+    return BackdropGroup(
+      child: SizedBox(
+        height: lanes * height,
+        child: LayoutBuilder(
+          builder: (ctx, box) => Stack(
+            children: [
+              for (final span in spans)
+                Positioned(
+                  left: span.firstDay * box.maxWidth / days + 1,
+                  width:
+                      (span.lastDay - span.firstDay + 1) * box.maxWidth / days -
+                      2,
+                  top: span.lane * height,
+                  height: height - 2,
+                  child: mini
+                      ? ColoredBox(
+                          color: Color(
+                            span.task.event.colorValue,
+                          ).withValues(alpha: span.task.completed ? 0.25 : 0.8),
+                        )
+                      : _bar(span.task, small: true),
+                ),
+            ],
+          ),
         ),
       ),
     );
@@ -494,84 +528,86 @@ class _TodoViewState extends State<TodoView> {
     final actionable = values
         .where((t) => !_courseEntries.containsKey(t.id))
         .toList();
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
-      children: [
-        Padding(
-          padding: const EdgeInsets.symmetric(vertical: 8),
-          child: Text(
-            '待办已完成 ${actionable.where((t) => t.completed).length} / ${actionable.length}${widget.includeCourses ? ' · ${values.length - actionable.length}门课' : ''}',
-            style: const TextStyle(color: Colors.white70),
-          ),
-        ),
-        if (values.isEmpty)
-          LiquidGlass(
-            child: const Padding(
-              padding: EdgeInsets.all(20),
-              child: Text(
-                '暂无任务，点击右上角 ＋ 制定计划',
-                style: TextStyle(color: Colors.white70),
-                textAlign: TextAlign.center,
-              ),
+    return BackdropGroup(
+      child: ListView(
+        padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+        children: [
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 8),
+            child: Text(
+              '待办已完成 ${actionable.where((t) => t.completed).length} / ${actionable.length}${widget.includeCourses ? ' · ${values.length - actionable.length}门课' : ''}',
+              style: const TextStyle(color: Colors.white70),
             ),
           ),
-        for (final scope in PlanScope.values)
-          if (values.any((t) => t.scope == scope)) ...[
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 10),
-              child: Text(
-                scope.label,
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontWeight: FontWeight.w700,
+          if (values.isEmpty)
+            LiquidGlass(
+              child: const Padding(
+                padding: EdgeInsets.all(20),
+                child: Text(
+                  '暂无任务，点击右上角 ＋ 制定计划',
+                  style: TextStyle(color: Colors.white70),
+                  textAlign: TextAlign.center,
                 ),
               ),
             ),
-            for (final task in values.where((t) => t.scope == scope))
+          for (final scope in PlanScope.values)
+            if (values.any((t) => t.scope == scope)) ...[
               Padding(
-                padding: const EdgeInsets.only(bottom: 8),
-                child: LiquidGlass(
-                  showShadow: false,
-                  tintColor: Color(task.event.colorValue),
-                  tintAlphaOverride: 0.28,
-                  onTap: () => _details(task),
-                  child: Row(
-                    children: [
-                      if (_courseEntries.containsKey(task.id))
-                        const Padding(
-                          padding: EdgeInsets.all(12),
-                          child: Icon(
-                            Icons.school_outlined,
-                            color: Colors.white70,
-                            size: 22,
-                          ),
-                        )
-                      else
-                        Checkbox(
-                          key: ValueKey('todo_check_${task.id}'),
-                          value: task.completed,
-                          onChanged: (v) async {
-                            try {
-                              await context.read<AppState>().saveTodoTask(
-                                task.copyWith(completed: v),
-                              );
-                            } catch (_) {
-                              if (mounted) {
-                                ScaffoldMessenger.of(context).showSnackBar(
-                                  const SnackBar(content: Text('保存失败，请重试')),
-                                );
-                              }
-                            }
-                          },
-                        ),
-                      Expanded(child: _cardContent(task, list: true)),
-                      const Icon(Icons.chevron_right, color: Colors.white60),
-                    ],
+                padding: const EdgeInsets.symmetric(vertical: 10),
+                child: Text(
+                  scope.label,
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontWeight: FontWeight.w700,
                   ),
                 ),
               ),
-          ],
-      ],
+              for (final task in values.where((t) => t.scope == scope))
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: LiquidGlass(
+                    showShadow: false,
+                    tintColor: Color(task.event.colorValue),
+                    tintAlphaOverride: 0.28,
+                    onTap: () => _details(task),
+                    child: Row(
+                      children: [
+                        if (_courseEntries.containsKey(task.id))
+                          const Padding(
+                            padding: EdgeInsets.all(12),
+                            child: Icon(
+                              Icons.school_outlined,
+                              color: Colors.white70,
+                              size: 22,
+                            ),
+                          )
+                        else
+                          Checkbox(
+                            key: ValueKey('todo_check_${task.id}'),
+                            value: task.completed,
+                            onChanged: (v) async {
+                              try {
+                                await context.read<AppState>().saveTodoTask(
+                                  task.copyWith(completed: v),
+                                );
+                              } catch (_) {
+                                if (mounted) {
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    const SnackBar(content: Text('保存失败，请重试')),
+                                  );
+                                }
+                              }
+                            },
+                          ),
+                        Expanded(child: _cardContent(task, list: true)),
+                        const Icon(Icons.chevron_right, color: Colors.white60),
+                      ],
+                    ),
+                  ),
+                ),
+            ],
+        ],
+      ),
     );
   }
 
@@ -600,21 +636,33 @@ class _TodoViewState extends State<TodoView> {
             child: Column(
               children: [
                 Row(
+                  key: const ValueKey('todo_date_headers'),
                   children: [
                     const SizedBox(width: 42),
                     for (var i = 0; i < days; i++)
                       Expanded(
                         child: TextButton(
+                          style: TextButton.styleFrom(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 2,
+                              vertical: 3,
+                            ),
+                            minimumSize: const Size(0, 30),
+                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                          ),
                           onPressed: () => _openDate(
                             TodoLayout.addDays(start, i),
                             TodoCalendarView.day,
                           ),
                           child: Text(
-                            '${weekdayName(TodoLayout.addDays(start, i).weekday)}\n${TodoLayout.addDays(start, i).month}/${TodoLayout.addDays(start, i).day}',
+                            '${weekdayName(TodoLayout.addDays(start, i).weekday)} ${TodoLayout.addDays(start, i).month}/${TodoLayout.addDays(start, i).day}',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
                             textAlign: TextAlign.center,
                             style: const TextStyle(
                               color: Colors.white70,
-                              fontSize: 12,
+                              fontSize: 10.5,
+                              height: 1.1,
                             ),
                           ),
                         ),
@@ -992,9 +1040,11 @@ class _TaskHoursState extends State<_TaskHours> {
   }
 
   @override
-  Widget build(BuildContext context) => SingleChildScrollView(
-    controller: _scroll,
-    padding: const EdgeInsets.only(bottom: 12),
-    child: widget.child,
+  Widget build(BuildContext context) => BackdropGroup(
+    child: SingleChildScrollView(
+      controller: _scroll,
+      padding: const EdgeInsets.only(bottom: 12),
+      child: widget.child,
+    ),
   );
 }

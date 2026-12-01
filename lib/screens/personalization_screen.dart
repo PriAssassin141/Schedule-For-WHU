@@ -59,6 +59,91 @@ class PersonalizationScreen extends StatelessWidget {
           _NameCard(state: state),
           const SizedBox(height: 18),
 
+          // ---- 日程卡片信息 ----
+          _SectionTitle('日程卡片信息'),
+          const SizedBox(height: 6),
+          const Text(
+            '用于待办和课程＋待办视图；空间不足时优先显示名称与时间，点开卡片查看完整详情',
+            style: TextStyle(color: Colors.white60, fontSize: 11, height: 1.5),
+          ),
+          const SizedBox(height: 10),
+          LiquidGlass(
+            key: const ValueKey('card_info_settings'),
+            radius: BorderRadius.circular(22),
+            padding: const EdgeInsets.symmetric(vertical: 6),
+            tintAlphaOverride: 0.12,
+            child: Column(
+              children: [
+                GlassSwitchRow(
+                  key: const ValueKey('card_display_time'),
+                  title: '起止时间',
+                  value: cards.showTime,
+                  onChanged: (v) => state.updateSettings(
+                    settings.copyWith(cardDisplay: cards.copyWith(showTime: v)),
+                  ),
+                ),
+                GlassSwitchRow(
+                  key: const ValueKey('card_display_location'),
+                  title: '地点',
+                  value: cards.showLocation,
+                  showDivider: true,
+                  onChanged: (v) => state.updateSettings(
+                    settings.copyWith(
+                      cardDisplay: cards.copyWith(showLocation: v),
+                    ),
+                  ),
+                ),
+                GlassSwitchRow(
+                  key: const ValueKey('card_display_teacher'),
+                  title: '授课老师',
+                  subtitle: '仅在课程填写了老师时显示',
+                  value: cards.showTeacher,
+                  showDivider: true,
+                  onChanged: (v) => state.updateSettings(
+                    settings.copyWith(
+                      cardDisplay: cards.copyWith(showTeacher: v),
+                    ),
+                  ),
+                ),
+                GlassSwitchRow(
+                  key: const ValueKey('card_display_category'),
+                  title: '类型标签',
+                  subtitle: '如课程、学习、工作及自定义类型',
+                  value: cards.showCategory,
+                  showDivider: true,
+                  onChanged: (v) => state.updateSettings(
+                    settings.copyWith(
+                      cardDisplay: cards.copyWith(showCategory: v),
+                    ),
+                  ),
+                ),
+                GlassSwitchRow(
+                  key: const ValueKey('card_display_duration'),
+                  title: '持续时长',
+                  value: cards.showDuration,
+                  showDivider: true,
+                  onChanged: (v) => state.updateSettings(
+                    settings.copyWith(
+                      cardDisplay: cards.copyWith(showDuration: v),
+                    ),
+                  ),
+                ),
+                GlassSwitchRow(
+                  key: const ValueKey('card_display_description'),
+                  title: '描述备注',
+                  value: cards.showDescription,
+                  showDivider: true,
+                  onChanged: (v) => state.updateSettings(
+                    settings.copyWith(
+                      cardDisplay: cards.copyWith(showDescription: v),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 18),
+
           // ---- 主题颜色 ----
           _SectionTitle('主题颜色'),
           const SizedBox(height: 10),
@@ -314,89 +399,6 @@ class PersonalizationScreen extends StatelessWidget {
                     ),
                     tooltip: '恢复默认',
                   ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 18),
-          _SectionTitle('日程卡片信息'),
-          const SizedBox(height: 6),
-          const Text(
-            '用于待办和课程＋待办视图；空间不足时优先显示名称与时间，点开卡片查看完整详情',
-            style: TextStyle(color: Colors.white60, fontSize: 11, height: 1.5),
-          ),
-          const SizedBox(height: 10),
-          LiquidGlass(
-            key: const ValueKey('card_info_settings'),
-            radius: BorderRadius.circular(22),
-            padding: const EdgeInsets.symmetric(vertical: 6),
-            tintAlphaOverride: 0.12,
-            child: Column(
-              children: [
-                GlassSwitchRow(
-                  key: const ValueKey('card_display_time'),
-                  title: '起止时间',
-                  value: cards.showTime,
-                  onChanged: (v) => state.updateSettings(
-                    settings.copyWith(cardDisplay: cards.copyWith(showTime: v)),
-                  ),
-                ),
-                GlassSwitchRow(
-                  key: const ValueKey('card_display_location'),
-                  title: '地点',
-                  value: cards.showLocation,
-                  showDivider: true,
-                  onChanged: (v) => state.updateSettings(
-                    settings.copyWith(
-                      cardDisplay: cards.copyWith(showLocation: v),
-                    ),
-                  ),
-                ),
-                GlassSwitchRow(
-                  key: const ValueKey('card_display_teacher'),
-                  title: '授课老师',
-                  subtitle: '仅在课程填写了老师时显示',
-                  value: cards.showTeacher,
-                  showDivider: true,
-                  onChanged: (v) => state.updateSettings(
-                    settings.copyWith(
-                      cardDisplay: cards.copyWith(showTeacher: v),
-                    ),
-                  ),
-                ),
-                GlassSwitchRow(
-                  key: const ValueKey('card_display_category'),
-                  title: '类型标签',
-                  subtitle: '如课程、学习、工作及自定义类型',
-                  value: cards.showCategory,
-                  showDivider: true,
-                  onChanged: (v) => state.updateSettings(
-                    settings.copyWith(
-                      cardDisplay: cards.copyWith(showCategory: v),
-                    ),
-                  ),
-                ),
-                GlassSwitchRow(
-                  key: const ValueKey('card_display_duration'),
-                  title: '持续时长',
-                  value: cards.showDuration,
-                  showDivider: true,
-                  onChanged: (v) => state.updateSettings(
-                    settings.copyWith(
-                      cardDisplay: cards.copyWith(showDuration: v),
-                    ),
-                  ),
-                ),
-                GlassSwitchRow(
-                  key: const ValueKey('card_display_description'),
-                  title: '描述备注',
-                  value: cards.showDescription,
-                  showDivider: true,
-                  onChanged: (v) => state.updateSettings(
-                    settings.copyWith(
-                      cardDisplay: cards.copyWith(showDescription: v),
-                    ),
-                  ),
-                ),
               ],
             ),
           ),

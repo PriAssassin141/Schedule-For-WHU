@@ -6,7 +6,6 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:class_manager/main.dart';
-import 'package:class_manager/screens/personalization_screen.dart';
 import 'package:class_manager/models/agenda_event.dart';
 import 'package:class_manager/models/course.dart';
 import 'package:class_manager/models/card_display_settings.dart';
@@ -230,17 +229,6 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('dock_tab_2')));
     await tester.pumpAndSettle();
     await tester.tap(find.text('个性化设置'));
-    await tester.pumpAndSettle();
-    await tester.scrollUntilVisible(
-      find.byKey(const ValueKey('card_info_settings')),
-      250,
-      scrollable: find
-          .descendant(
-            of: find.byType(PersonalizationScreen),
-            matching: find.byType(Scrollable),
-          )
-          .first,
-    );
     await tester.pumpAndSettle();
     await capture('card-info-settings');
   });

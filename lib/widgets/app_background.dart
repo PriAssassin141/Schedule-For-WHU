@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import 'package:class_manager/state/app_state.dart';
+import 'package:class_manager/models/app_settings.dart';
 
 /// 带玻璃背景的页面骨架：推入的二级页面复用全局背景，
 /// 避免 MaterialPageRoute 的不透明表面把背景盖成纯黑。
@@ -40,7 +41,9 @@ class AppBackground extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final settings = context.watch<AppState>().settings;
+    final settings = context.select<AppState, AppSettings>(
+      (state) => state.settings,
+    );
     final path = settings.wallpaperPath;
     final hasUserWallpaper = path != null && File(path).existsSync();
 

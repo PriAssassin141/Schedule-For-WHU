@@ -152,7 +152,15 @@ class _GlassBackdropState extends State<GlassBackdrop> {
             // The same directional Lens reflection remains above the blur;
             // pressure/jelly geometry and saved optical values are unchanged.
             else if (filter != null)
-              BackdropFilter(filter: filter, child: const SizedBox.expand()),
+              BackdropFilter(
+                filter: filter,
+                // Only explicitly grouped, non-overlapping scrolling cards
+                // share a native blur. Overlays and optical shaders stay apart.
+                backdropGroupKey: !ready && _insideScrollable
+                    ? BackdropGroup.of(context)?.backdropKey
+                    : null,
+                child: const SizedBox.expand(),
+              ),
             if (widget.liquid && (!_needsShader || _shader == null))
               CustomPaint(
                 painter: LensReflection(

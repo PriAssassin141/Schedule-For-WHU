@@ -7,9 +7,9 @@ import 'package:class_manager/state/app_state.dart';
 
 /// 按标题定位大卡片中的开关。
 Finder switchOf(String title) => find.descendant(
-      of: find.ancestor(of: find.text(title), matching: find.byType(Row)).first,
-      matching: find.byType(Switch),
-    );
+  of: find.ancestor(of: find.text(title), matching: find.byType(Row)).first,
+  matching: find.byType(Switch),
+);
 
 /// 液态玻璃开关：可在「玻璃卡片」与「高斯模糊卡片」之间切换，
 /// 切换过程不产生布局异常。
@@ -31,6 +31,17 @@ void main() {
     expect(state.settings.liquidGlass, isTrue);
 
     // 关闭液态玻璃 → 卡片改为普通高斯模糊
+    await tester.scrollUntilVisible(
+      find.text('液态玻璃'),
+      250,
+      scrollable: find
+          .descendant(
+            of: find.byType(PersonalizationScreen),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
+    await tester.pumpAndSettle();
     await tester.tap(switchOf('液态玻璃'));
     await tester.pump();
     expect(state.settings.liquidGlass, isFalse);

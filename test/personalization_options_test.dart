@@ -28,9 +28,32 @@ void main() {
     return state;
   }
 
+  testWidgets('日程卡片设置紧随个人姓名，排在主题颜色之前', (tester) async {
+    await pumpPersonalization(tester);
+    tester.view.devicePixelRatio = 1;
+    await tester.pumpAndSettle();
+    final name = tester.getTopLeft(find.text('个人姓名')).dy;
+    final cards = tester.getTopLeft(find.text('日程卡片信息')).dy;
+    final theme = tester.getTopLeft(find.text('主题颜色')).dy;
+    expect(cards, greaterThan(name));
+    expect(cards, lessThan(theme));
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('显示网格开关可切换', (WidgetTester tester) async {
     final state = await pumpPersonalization(tester);
 
+    await tester.scrollUntilVisible(
+      find.text('显示网格'),
+      250,
+      scrollable: find
+          .descendant(
+            of: find.byType(PersonalizationScreen),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
+    await tester.pumpAndSettle();
     expect(find.text('显示网格'), findsOneWidget);
     expect(state.settings.showGrid, isTrue, reason: '默认显示网格');
 
@@ -75,7 +98,17 @@ void main() {
           .first,
       matching: find.byType(Switch),
     );
-    await tester.ensureVisible(toggle);
+    await tester.scrollUntilVisible(
+      find.text('液态玻璃'),
+      250,
+      scrollable: find
+          .descendant(
+            of: find.byType(PersonalizationScreen),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
+    await tester.pumpAndSettle();
     await tester.tap(toggle);
     await tester.pumpAndSettle();
     expect(state.settings.liquidGlass, isTrue);

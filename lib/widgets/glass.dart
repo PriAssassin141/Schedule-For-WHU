@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import 'package:class_manager/state/app_state.dart';
+import 'package:class_manager/models/app_settings.dart';
 import 'package:class_manager/theme/palette.dart';
 import 'package:class_manager/widgets/glass_backdrop.dart';
 import 'package:class_manager/widgets/lens_motion.dart';
@@ -82,7 +83,9 @@ class _LiquidGlassState extends State<LiquidGlass> {
 
   @override
   Widget build(BuildContext context) {
-    final settings = context.watch<AppState>().settings;
+    final settings = context.select<AppState, AppSettings>(
+      (state) => state.settings,
+    );
     final liquid = widget.liquidOverride ?? settings.liquidGlass;
     // Lens's nine-tap blur has sigma ~= 0.616 * radius. Native Gaussian blur
     // gives the same frosted weight without nine texture fetches per channel.
@@ -92,6 +95,7 @@ class _LiquidGlassState extends State<LiquidGlass> {
         ? (widget.tintAlphaOverride! * 0.38).clamp(0.0, 0.55)
         : (0.05 + (1 - settings.cardTransparency) * 0.20).clamp(0.03, 0.30);
     final readablePanel = liquid && Scrollable.maybeOf(context) != null;
+    final insideScrollable = Scrollable.maybeOf(context) != null;
     // A transparency setting of 100 must still leave settings groups legible.
     // Keep the saved value intact; only the rendered surface has a small floor.
     final panelTint =
@@ -200,16 +204,21 @@ class _LiquidGlassState extends State<LiquidGlass> {
             _hovered = false;
             if (!_pressed) _light = const Alignment(-0.7, -0.8);
           }),
-          child: Listener(
-            onPointerDown: (event) {
-              setState(() => _pressed = true);
-              _moveLight(event.localPosition);
-            },
-            onPointerMove: (event) => _moveLight(event.localPosition),
-            onPointerUp: (_) => _release(),
-            onPointerCancel: (_) => _release(),
-            child: content,
-          ),
+          // Scroll gestures must not animate/rebuild every touched ancestor.
+          // Scrollable cards use the tap recognizer below, after gesture intent
+          // is known; decorative panels have no touch animation at all.
+          child: interactive && !insideScrollable
+              ? Listener(
+                  onPointerDown: (event) {
+                    setState(() => _pressed = true);
+                    _moveLight(event.localPosition);
+                  },
+                  onPointerMove: (event) => _moveLight(event.localPosition),
+                  onPointerUp: (_) => _release(),
+                  onPointerCancel: (_) => _release(),
+                  child: content,
+                )
+              : content,
         );
       }
       return content;
@@ -227,7 +236,10 @@ class _LiquidGlassState extends State<LiquidGlass> {
       content = GestureDetector(
         onTap: widget.onTap,
         onLongPress: widget.onLongPress,
-        onTapDown: (_) => setState(() => _pressed = true),
+        onTapDown: (event) {
+          setState(() => _pressed = true);
+          if (liquid) _moveLight(event.localPosition);
+        },
         onTapUp: (_) => _release(),
         onTapCancel: _release,
         child: content,

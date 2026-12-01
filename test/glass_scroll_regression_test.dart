@@ -200,26 +200,28 @@ void main() {
               key: boundary,
               child: Scaffold(
                 backgroundColor: const Color(0xFFB0B0B0),
-                body: ListView(
-                  controller: scroll,
-                  padding: const EdgeInsets.all(16),
-                  children: [
-                    for (var i = 0; i < 4; i++)
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: 16),
-                        child: LiquidGlass(
-                          key: ValueKey('agenda_edge_$i'),
-                          showShadow: false,
-                          backgroundColor: const Color(0x55121A22),
-                          tintColor: i.isEven ? Colors.orange : Colors.pink,
-                          tintAlphaOverride: 0.28,
-                          child: SizedBox(
-                            height: i == 0 ? 180 : 105,
-                            width: double.infinity,
+                body: BackdropGroup(
+                  child: ListView(
+                    controller: scroll,
+                    padding: const EdgeInsets.all(16),
+                    children: [
+                      for (var i = 0; i < 4; i++)
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 16),
+                          child: LiquidGlass(
+                            key: ValueKey('agenda_edge_$i'),
+                            showShadow: false,
+                            backgroundColor: const Color(0x55121A22),
+                            tintColor: i.isEven ? Colors.orange : Colors.pink,
+                            tintAlphaOverride: 0.28,
+                            child: SizedBox(
+                              height: i == 0 ? 180 : 105,
+                              width: double.infinity,
+                            ),
                           ),
                         ),
-                      ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
             ),
