@@ -1,13 +1,14 @@
 enum HomeViewMode {
   courses('课程模式', '课程'),
-  agenda('日程模式', '日程'),
-  combined('课程＋日程模式', '课程＋日程');
+  combined('课程＋待办模式', '课程＋待办'),
+  todo('待办计划模式', '待办');
 
   final String label;
   final String shortLabel;
   const HomeViewMode(this.label, this.shortLabel);
-  static HomeViewMode fromStored(Object? value) =>
-      values.firstWhere((mode) => mode.name == value, orElse: () => courses);
+  static HomeViewMode fromStored(Object? value) => value == 'agenda'
+      ? combined
+      : values.firstWhere((mode) => mode.name == value, orElse: () => courses);
 }
 
 enum AgendaCategory {

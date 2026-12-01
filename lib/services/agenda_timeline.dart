@@ -17,7 +17,8 @@ class AgendaDayItem {
   String get name => event?.name ?? course!.course.name;
   String get location => event?.location ?? course!.course.location;
   String get description => event?.description ?? course!.course.note;
-  String get categoryLabel => event?.categoryLabel ?? '课程';
+  String get categoryLabel =>
+      event?.categoryLabel ?? (course?.transfer != null ? '课程 · 已调课' : '课程');
   int get colorValue => event?.colorValue ?? course!.course.colorValue;
   bool get crossesDay =>
       event != null &&
@@ -62,8 +63,8 @@ class AgendaTimeline {
       for (final course in courses)
         AgendaDayItem(
           course: course,
-          startAt: atTime(periodOf(course.course.startPeriod).start),
-          endAt: atTime(periodOf(course.course.endPeriod).end),
+          startAt: atTime(periodOf(course.startPeriod).start),
+          endAt: atTime(periodOf(course.endPeriod).end),
         ),
     ];
     items.sort((a, b) {

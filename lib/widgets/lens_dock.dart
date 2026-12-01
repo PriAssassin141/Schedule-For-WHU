@@ -11,9 +11,11 @@ import 'package:class_manager/widgets/glass.dart';
 import 'package:class_manager/widgets/lens_rail.dart';
 
 class LensDockItem {
-  const LensDockItem(this.icon, this.label);
-  final IconData icon;
+  const LensDockItem(this.icon, this.label, {this.key});
+  const LensDockItem.text(this.label, {this.key}) : icon = null;
+  final IconData? icon;
   final String label;
+  final Key? key;
 }
 
 /// Lens dock: one moving material under native focusable navigation buttons.
@@ -23,12 +25,14 @@ class LensDock extends StatefulWidget {
     required this.items,
     required this.selectedIndex,
     required this.onChanged,
+    this.semanticLabel = '主导航',
   }) : assert(items.length > 1),
        assert(selectedIndex >= 0 && selectedIndex < items.length);
 
   final List<LensDockItem> items;
   final int selectedIndex;
   final ValueChanged<int> onChanged;
+  final String semanticLabel;
 
   @override
   State<LensDock> createState() => _LensDockState();
@@ -153,16 +157,20 @@ class _LensDockState extends State<LensDock> with TickerProviderStateMixin {
     final liquid = settings.liquidGlass;
     final color = themeColorOf(settings);
     final rtl = Directionality.of(context) == TextDirection.rtl;
+    final textOnly = widget.items.every((item) => item.icon == null);
+    final radius = BorderRadius.circular(textOnly ? 20 : 27);
+    final selectionRadius = BorderRadius.circular(textOnly ? 16 : 23);
     return Semantics(
       container: true,
-      label: '主导航',
+      label: widget.semanticLabel,
       child: Focus(
         canRequestFocus: false,
         onKeyEvent: _key,
         child: SizedBox(
-          height: 64,
+          height: textOnly ? 40 : 64,
           child: LiquidGlass(
-            radius: BorderRadius.circular(27),
+            radius: radius,
+            showShadow: !textOnly,
             padding: const EdgeInsets.all(4),
             tintAlphaOverride: liquid ? 0.08 : 0.30,
             blurOverride: liquid ? settings.cardBlur * 2 : null,
@@ -172,6 +180,26 @@ class _LensDockState extends State<LensDock> with TickerProviderStateMixin {
                 return Stack(
                   clipBehavior: Clip.none,
                   children: [
+                    if (!liquid && textOnly)
+                      Positioned(
+                        key: const ValueKey('dock_static_indicator'),
+                        left:
+                            (rtl
+                                ? widget.items.length - 1 - widget.selectedIndex
+                                : widget.selectedIndex) *
+                            width,
+                        top: 0,
+                        bottom: 0,
+                        width: width,
+                        child: IgnorePointer(
+                          child: DecoratedBox(
+                            decoration: BoxDecoration(
+                              color: color.withValues(alpha: 0.28),
+                              borderRadius: selectionRadius,
+                            ),
+                          ),
+                        ),
+                      ),
                     if (liquid)
                       AnimatedBuilder(
                         animation: Listenable.merge([_rail, _arrival]),
@@ -217,10 +245,10 @@ class _LensDockState extends State<LensDock> with TickerProviderStateMixin {
                                   active: true,
                                   animate: _animate,
                                   color: color,
-                                  radius: BorderRadius.circular(23),
+                                  radius: selectionRadius,
                                   child: LiquidGlass(
                                     key: const ValueKey('dock_glass_indicator'),
-                                    radius: BorderRadius.circular(23),
+                                    radius: selectionRadius,
                                     padding: EdgeInsets.zero,
                                     tintColor: Color.lerp(
                                       color,
@@ -232,7 +260,9 @@ class _LensDockState extends State<LensDock> with TickerProviderStateMixin {
                                     refractFallback: true,
                                     pressure: stretch * 3 + impact.abs() * 3,
                                     child: CustomPaint(
-                                      foregroundPainter: const _DockLensSheen(),
+                                      foregroundPainter: _DockLensSheen(
+                                        radius: selectionRadius.topLeft.x,
+                                      ),
                                       child: SizedBox(
                                         width: width,
                                         height: constraints.maxHeight,
@@ -252,7 +282,9 @@ class _LensDockState extends State<LensDock> with TickerProviderStateMixin {
                             child: Semantics(
                               selected: i == widget.selectedIndex,
                               child: TextButton(
-                                key: ValueKey('dock_tab_$i'),
+                                key:
+                                    widget.items[i].key ??
+                                    ValueKey('dock_tab_$i'),
                                 focusNode: _focus[i],
                                 onPressed: () => widget.onChanged(i),
                                 style: TextButton.styleFrom(
@@ -265,7 +297,7 @@ class _LensDockState extends State<LensDock> with TickerProviderStateMixin {
                                   tapTargetSize:
                                       MaterialTapTargetSize.shrinkWrap,
                                   shape: RoundedRectangleBorder(
-                                    borderRadius: BorderRadius.circular(23),
+                                    borderRadius: selectionRadius,
                                   ),
                                   foregroundColor: i == widget.selectedIndex
                                       ? Colors.white
@@ -273,52 +305,71 @@ class _LensDockState extends State<LensDock> with TickerProviderStateMixin {
                                 ),
                                 child: SizedBox(
                                   height: constraints.maxHeight,
-                                  child: Column(
-                                    mainAxisAlignment: MainAxisAlignment.center,
-                                    children: [
-                                      Container(
-                                        width: 42,
-                                        height: 26,
-                                        decoration:
-                                            !liquid && i == widget.selectedIndex
-                                            ? BoxDecoration(
-                                                color: color.withValues(
-                                                  alpha: 0.28,
-                                                ),
-                                                borderRadius:
-                                                    BorderRadius.circular(13),
-                                              )
-                                            : null,
-                                        child: Icon(
-                                          widget.items[i].icon,
-                                          size: 20,
-                                        ),
-                                      ),
-                                      const SizedBox(height: 3),
-                                      Text(
-                                        widget.items[i].label,
-                                        style: TextStyle(
-                                          fontSize: 10.5,
-                                          fontWeight: i == widget.selectedIndex
-                                              ? FontWeight.w700
-                                              : FontWeight.w500,
-                                        ),
-                                      ),
-                                      if (!liquid) ...[
-                                        const SizedBox(height: 2),
-                                        Container(
-                                          width: 4,
-                                          height: 4,
-                                          decoration: BoxDecoration(
-                                            color: i == widget.selectedIndex
-                                                ? color
-                                                : Colors.transparent,
-                                            shape: BoxShape.circle,
+                                  child: textOnly
+                                      ? Center(
+                                          child: Text(
+                                            widget.items[i].label,
+                                            style: TextStyle(
+                                              fontSize: 14,
+                                              fontWeight:
+                                                  i == widget.selectedIndex
+                                                  ? FontWeight.w700
+                                                  : FontWeight.w500,
+                                            ),
                                           ),
+                                        )
+                                      : Column(
+                                          mainAxisAlignment:
+                                              MainAxisAlignment.center,
+                                          children: [
+                                            Container(
+                                              width: 42,
+                                              height: 26,
+                                              decoration:
+                                                  !liquid &&
+                                                      i == widget.selectedIndex
+                                                  ? BoxDecoration(
+                                                      color: color.withValues(
+                                                        alpha: 0.28,
+                                                      ),
+                                                      borderRadius:
+                                                          BorderRadius.circular(
+                                                            13,
+                                                          ),
+                                                    )
+                                                  : null,
+                                              child: Icon(
+                                                widget.items[i].icon,
+                                                size: 20,
+                                              ),
+                                            ),
+                                            const SizedBox(height: 3),
+                                            Text(
+                                              widget.items[i].label,
+                                              style: TextStyle(
+                                                fontSize: 10.5,
+                                                fontWeight:
+                                                    i == widget.selectedIndex
+                                                    ? FontWeight.w700
+                                                    : FontWeight.w500,
+                                              ),
+                                            ),
+                                            if (!liquid) ...[
+                                              const SizedBox(height: 2),
+                                              Container(
+                                                width: 4,
+                                                height: 4,
+                                                decoration: BoxDecoration(
+                                                  color:
+                                                      i == widget.selectedIndex
+                                                      ? color
+                                                      : Colors.transparent,
+                                                  shape: BoxShape.circle,
+                                                ),
+                                              ),
+                                            ],
+                                          ],
                                         ),
-                                      ],
-                                    ],
-                                  ),
                                 ),
                               ),
                             ),
@@ -339,12 +390,13 @@ class _LensDockState extends State<LensDock> with TickerProviderStateMixin {
 /// A quiet surface reflection makes the selected lens legible on dark wallpaper.
 /// The center stays transparent; the narrow rim fades on the unlit sides.
 class _DockLensSheen extends CustomPainter {
-  const _DockLensSheen();
+  const _DockLensSheen({this.radius = 23});
+  final double radius;
 
   @override
   void paint(Canvas canvas, Size size) {
     final rect = Offset.zero & size;
-    final shape = BorderRadius.circular(23).toRRect(rect).scaleRadii();
+    final shape = BorderRadius.circular(radius).toRRect(rect).scaleRadii();
     canvas.drawRRect(
       shape,
       Paint()
@@ -370,5 +422,6 @@ class _DockLensSheen extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant _DockLensSheen oldDelegate) => false;
+  bool shouldRepaint(covariant _DockLensSheen oldDelegate) =>
+      oldDelegate.radius != radius;
 }

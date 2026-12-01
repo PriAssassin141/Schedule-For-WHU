@@ -10,6 +10,8 @@ import 'package:class_manager/models/app_settings.dart';
 import 'package:class_manager/models/course.dart';
 import 'package:class_manager/models/exam.dart';
 import 'package:class_manager/models/agenda_event.dart';
+import 'package:class_manager/models/course_transfer.dart';
+import 'package:class_manager/models/todo_task.dart';
 import 'package:class_manager/services/agenda_timeline.dart';
 import 'package:class_manager/models/schedule_adjustment.dart';
 import 'package:class_manager/services/schedule_resolver.dart';
@@ -24,6 +26,9 @@ class AppState extends ChangeNotifier {
   List<Course> courses = [];
   List<Exam> exams = [];
   List<AgendaEvent> agendaEvents = [];
+  List<TodoTask>? _todoTasks;
+  List<TodoTask> get todoTasks => _todoTasks ??= [];
+  set todoTasks(List<TodoTask> value) => _todoTasks = value;
   DateTime agendaDate = calendarDate(DateTime.now());
   int? _courseWeekOnAgendaExit;
   AppSettings settings = AppSettings();
@@ -50,6 +55,7 @@ class AppState extends ChangeNotifier {
     courses = await db!.loadCourses();
     exams = await db!.loadExams();
     agendaEvents = await db!.loadAgendaEvents();
+    todoTasks = await db!.loadTodoTasks();
     settings = await db!.loadSettings();
     browseWeek = currentWeek;
     notifyListeners();
@@ -75,7 +81,7 @@ class AppState extends ChangeNotifier {
 
   List<CourseOccurrence> occurrencesInWeek(int week) =>
       [for (var day = 1; day <= 7; day++) ...occurrencesOn(dateOf(week, day))]
-        ..sort((a, b) => a.course.startPeriod.compareTo(b.course.startPeriod));
+        ..sort((a, b) => a.startPeriod.compareTo(b.startPeriod));
 
   ScheduleAdjustment? adjustmentOn(DateTime date) =>
       ScheduleResolver(settings).adjustmentOn(date);
@@ -214,6 +220,68 @@ class AppState extends ChangeNotifier {
   Future<void> deleteAgendaEvent(AgendaEvent event) async {
     if (db != null && event.id != null) await db!.deleteAgendaEvent(event.id!);
     agendaEvents.removeWhere((e) => e.id == event.id);
+    notifyListeners();
+  }
+
+  Future<void> saveCourseTransfer(
+    CourseOccurrence occurrence,
+    DateTime target,
+    int start,
+    int end,
+  ) async {
+    final id = occurrence.course.id;
+    if (id == null) throw StateError('请先保存课程');
+    final original =
+        occurrence.transfer?.originalDate ?? fmtDate(occurrence.date);
+    final rule = CourseTransfer(
+      courseId: id,
+      originalDate: original,
+      targetDate: fmtDate(target),
+      startPeriod: start,
+      endPeriod: end,
+    );
+    final rules =
+        settings.courseTransfers
+            .where((t) => !(t.courseId == id && t.originalDate == original))
+            .toList()
+          ..add(rule);
+    await updateSettings(settings.copyWith(courseTransfers: rules));
+  }
+
+  Future<void> restoreCourseTransfer(CourseTransfer rule) => updateSettings(
+    settings.copyWith(
+      courseTransfers: settings.courseTransfers
+          .where(
+            (t) =>
+                !(t.courseId == rule.courseId &&
+                    t.originalDate == rule.originalDate),
+          )
+          .toList(),
+    ),
+  );
+
+  Future<TodoTask> saveTodoTask(TodoTask task) async {
+    var saved = task;
+    if (task.id == null) {
+      final id = db != null
+          ? await db!.insertTodoTask(task)
+          : todoTasks.fold<int>(0, (n, t) => (t.id ?? 0) > n ? t.id! : n) + 1;
+      saved = task.copyWith(event: task.event.copyWith(id: id));
+      todoTasks.add(saved);
+    } else {
+      final index = todoTasks.indexWhere((t) => t.id == task.id);
+      if (index < 0) throw StateError('任务已不存在');
+      if (db != null) await db!.updateTodoTask(task);
+      todoTasks[index] = task;
+    }
+    todoTasks.sort((a, b) => a.event.startAt.compareTo(b.event.startAt));
+    notifyListeners();
+    return saved;
+  }
+
+  Future<void> deleteTodoTask(TodoTask task) async {
+    if (db != null && task.id != null) await db!.deleteTodoTask(task.id!);
+    todoTasks.removeWhere((t) => t.id == task.id);
     notifyListeners();
   }
 

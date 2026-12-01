@@ -1,4 +1,7 @@
 import 'dart:convert';
+import 'package:class_manager/models/course_transfer.dart';
+import 'package:class_manager/models/card_display_settings.dart';
+import 'package:class_manager/models/todo_task.dart';
 
 import 'package:class_manager/models/schedule_adjustment.dart';
 import 'package:class_manager/models/agenda_event.dart';
@@ -48,6 +51,14 @@ class AppSettings {
   /// 个人姓名（用于「我的」页问候语）。
   String userName;
   HomeViewMode homeViewMode;
+  final CardDisplaySettings? _cardDisplay;
+  CardDisplaySettings get cardDisplay =>
+      _cardDisplay ?? const CardDisplaySettings();
+  final List<CourseTransfer>? _courseTransfers;
+  List<CourseTransfer> get courseTransfers => _courseTransfers ?? const [];
+  final TodoCalendarView? _todoCalendarView;
+  TodoCalendarView get todoCalendarView =>
+      _todoCalendarView ?? TodoCalendarView.week;
   // A newly added field can be null on instances retained by hot reload:
   // constructors are not rerun. Keep the public setting non-null even then.
   final List<String>? _agendaCustomCategories;
@@ -74,11 +85,17 @@ class AppSettings {
     this.showGrid = true,
     this.userName = '',
     this.homeViewMode = HomeViewMode.courses,
+    CardDisplaySettings? cardDisplay,
+    List<CourseTransfer> courseTransfers = const [],
+    TodoCalendarView? todoCalendarView,
     List<String>? agendaCustomCategories,
     this.holidayAdjustmentEnabled = false,
     this.useNationalHolidays = true,
     List<ScheduleAdjustment> scheduleAdjustments = const [],
   }) : scheduleAdjustments = List.unmodifiable(scheduleAdjustments),
+       _cardDisplay = cardDisplay ?? const CardDisplaySettings(),
+       _courseTransfers = List.unmodifiable(courseTransfers),
+       _todoCalendarView = todoCalendarView ?? TodoCalendarView.week,
        _agendaCustomCategories = agendaCustomCategories == null
            ? null
            : List.unmodifiable(agendaCustomCategories);
@@ -99,6 +116,11 @@ class AppSettings {
     'show_grid': showGrid ? 1 : 0,
     'user_name': userName,
     'home_view_mode': homeViewMode.name,
+    'card_display': jsonEncode(cardDisplay.toMap()),
+    'course_transfers': jsonEncode(
+      courseTransfers.map((t) => t.toMap()).toList(),
+    ),
+    'todo_calendar_view': todoCalendarView.name,
     'agenda_custom_categories': jsonEncode(agendaCustomCategories),
     'holiday_adjustment_enabled': holidayAdjustmentEnabled ? 1 : 0,
     'use_national_holidays': useNationalHolidays ? 1 : 0,
@@ -123,6 +145,9 @@ class AppSettings {
     showGrid: ((m['show_grid'] as int?) ?? 1) == 1,
     userName: (m['user_name'] as String?) ?? '',
     homeViewMode: HomeViewMode.fromStored(m['home_view_mode']),
+    cardDisplay: CardDisplaySettings.fromStored(m['card_display']),
+    courseTransfers: CourseTransfer.decode(m['course_transfers']),
+    todoCalendarView: TodoCalendarView.fromStored(m['todo_calendar_view']),
     agendaCustomCategories: _decodeCategories(m['agenda_custom_categories']),
     holidayAdjustmentEnabled:
         ((m['holiday_adjustment_enabled'] as int?) ?? 0) == 1,
@@ -149,6 +174,9 @@ class AppSettings {
     bool? showGrid,
     String? userName,
     HomeViewMode? homeViewMode,
+    CardDisplaySettings? cardDisplay,
+    List<CourseTransfer>? courseTransfers,
+    TodoCalendarView? todoCalendarView,
     List<String>? agendaCustomCategories,
     bool? holidayAdjustmentEnabled,
     bool? useNationalHolidays,
@@ -171,6 +199,9 @@ class AppSettings {
     showGrid: showGrid ?? this.showGrid,
     userName: userName ?? this.userName,
     homeViewMode: homeViewMode ?? this.homeViewMode,
+    cardDisplay: cardDisplay ?? this.cardDisplay,
+    courseTransfers: courseTransfers ?? this.courseTransfers,
+    todoCalendarView: todoCalendarView ?? this.todoCalendarView,
     agendaCustomCategories:
         agendaCustomCategories ?? this.agendaCustomCategories,
     holidayAdjustmentEnabled:

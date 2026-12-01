@@ -138,14 +138,14 @@ void main() {
 
   test('切换视图保留学期外日期，实际更换课程周后才同步日程周', () async {
     final state = AppState.memory()..browseWeek = 1;
-    await state.setHomeViewMode(HomeViewMode.agenda);
+    await state.setHomeViewMode(HomeViewMode.combined);
     state.setAgendaDate(DateTime(2036, 2, 4));
     await state.setHomeViewMode(HomeViewMode.courses);
     await state.setHomeViewMode(HomeViewMode.combined);
     expect(state.agendaDate, DateTime(2036, 2, 4));
     await state.setHomeViewMode(HomeViewMode.courses);
     state.setBrowseWeek(2);
-    await state.setHomeViewMode(HomeViewMode.agenda);
+    await state.setHomeViewMode(HomeViewMode.combined);
     expect(calendarMonday(state.agendaDate), state.dateOf(2, 1));
   });
 }

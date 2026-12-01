@@ -5,7 +5,6 @@ import 'package:provider/provider.dart';
 
 import 'package:class_manager/models/course.dart';
 import 'package:class_manager/models/agenda_event.dart';
-import 'package:class_manager/screens/agenda_edit_screen.dart';
 import 'package:class_manager/models/periods.dart';
 import 'package:class_manager/models/schedule_adjustment.dart';
 import 'package:class_manager/screens/schedule_adjustment_screen.dart';
@@ -19,6 +18,7 @@ import 'package:class_manager/widgets/glass.dart';
 import 'package:class_manager/widgets/agenda_view.dart';
 import 'package:class_manager/widgets/course_info_dialog.dart';
 import 'package:class_manager/widgets/glass_dialog.dart';
+import 'package:class_manager/widgets/todo_view.dart';
 
 /// 主页：第 N 周 + 周一~周日 7 天全周课表（同页显示，参考图）。
 class HomeScreen extends StatelessWidget {
@@ -35,7 +35,7 @@ class HomeScreen extends StatelessWidget {
         children: [
           // ---- 顶部：第 N 周 + 图标按钮 ----
           if (!courseMode)
-            AgendaHeader(onMenu: () => _showMenuSheet(context))
+            const TodoHeader()
           else
             Padding(
               padding: const EdgeInsets.fromLTRB(12, 10, 12, 0),
@@ -82,11 +82,16 @@ class HomeScreen extends StatelessWidget {
               ),
             ),
           const SizedBox(height: 6),
-          // ---- 全周 7 天课表（SafeArea 已预留导航高度，这里只留参考图的紧凑间距）----
+          // SafeArea 已预留 dock 高度；待办滚动区直接延伸到 dock 上沿。
           Expanded(
             child: Padding(
-              padding: EdgeInsets.only(bottom: 26),
-              child: courseMode ? const _WeekPager() : const AgendaView(),
+              padding: EdgeInsets.only(bottom: courseMode ? 26 : 0),
+              child: courseMode
+                  ? const _WeekPager()
+                  : TodoView(
+                      includeCourses:
+                          state.settings.homeViewMode == HomeViewMode.combined,
+                    ),
             ),
           ),
         ],
@@ -483,12 +488,11 @@ class FullWeekSchedule extends StatelessWidget {
     final lanes = <int, List<int>>{};
     final laneOf = <CourseOccurrence, int>{};
     for (final occurrence in all) {
-      final c = occurrence.course;
       final l = lanes.putIfAbsent(occurrence.date.weekday, () => []);
       var placed = false;
       for (var i = 0; i < l.length; i++) {
-        if (l[i] < c.startPeriod) {
-          l[i] = c.endPeriod;
+        if (l[i] < occurrence.startPeriod) {
+          l[i] = occurrence.endPeriod;
           laneOf[occurrence] = i;
           placed = true;
           break;
@@ -496,7 +500,7 @@ class FullWeekSchedule extends StatelessWidget {
       }
       if (!placed) {
         laneOf[occurrence] = l.length;
-        l.add(c.endPeriod);
+        l.add(occurrence.endPeriod);
       }
     }
 
@@ -657,11 +661,12 @@ class FullWeekSchedule extends StatelessWidget {
     final subW = colW / laneCount;
     return Positioned(
       left: _gutterW + (day - 1) * colW + lane * subW + 1.8,
-      top: _headerH + (c.startPeriod - 1) * slotH + 2,
+      top: _headerH + (occurrence.startPeriod - 1) * slotH + 2,
       width: subW - 3.2,
-      height: c.span * slotH - 3.5,
+      height: occurrence.span * slotH - 3.5,
       child: _MiniCourseCard(
         course: c,
+        transferred: occurrence.transfer != null,
         onTap: () => showCourseInfoDialog(context, occurrence),
         onLongPress: () => showCourseActions(context, c),
       ),
@@ -672,10 +677,16 @@ class FullWeekSchedule extends StatelessWidget {
 /// 7 列课表中的单门课程小卡片。
 class _MiniCourseCard extends StatelessWidget {
   final Course course;
+  final bool transferred;
   final VoidCallback? onTap;
   final VoidCallback? onLongPress;
 
-  const _MiniCourseCard({required this.course, this.onTap, this.onLongPress});
+  const _MiniCourseCard({
+    required this.course,
+    this.onTap,
+    this.onLongPress,
+    this.transferred = false,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -727,6 +738,19 @@ class _MiniCourseCard extends StatelessWidget {
             ],
           ),
           // 非全周课程的标记点：置于右上角，不占用文字宽度
+          if (transferred)
+            const Positioned(
+              top: 0,
+              left: 0,
+              child: Tooltip(
+                message: '本次已调课',
+                child: Icon(
+                  Icons.swap_horiz_rounded,
+                  size: 10,
+                  color: Colors.white,
+                ),
+              ),
+            ),
           if (partial)
             Positioned(
               top: 0,
@@ -1109,7 +1133,7 @@ void _showShareSheet(BuildContext context) {
     for (final occurrence in list) {
       final c = occurrence.course;
       sb.writeln(
-        '  ${periodOf(c.startPeriod).range}~${periodOf(c.endPeriod).range} ${c.name}'
+        '  ${periodOf(occurrence.startPeriod).range}~${periodOf(occurrence.endPeriod).range} ${c.name}'
         '${c.location.isNotEmpty ? " @${c.location}" : ""}（${Weeks.describe(c.weeks)}）',
       );
     }
@@ -1231,12 +1255,12 @@ void _showMenuSheet(BuildContext context) {
           ),
           _ActionRow(
             icon: Icons.event_note_rounded,
-            label: '添加日程',
+            label: '添加待办任务',
             onTap: () {
               Navigator.of(context).pop();
-              openAgendaEditor(
+              openTodoEditor(
                 context,
-                initialDate: state.settings.homeViewMode == HomeViewMode.courses
+                date: state.settings.homeViewMode == HomeViewMode.courses
                     ? state.dateOf(state.browseWeek, state.selectedDay)
                     : state.agendaDate,
               );

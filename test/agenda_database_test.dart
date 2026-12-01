@@ -61,7 +61,7 @@ void main() {
       (await (await db.database).rawQuery(
         'PRAGMA user_version',
       )).single.values.single,
-      3,
+      4,
     );
     expect(state.settings.homeViewMode, HomeViewMode.courses);
     expect(state.settings.cardBlur, 0);

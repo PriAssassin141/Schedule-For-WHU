@@ -148,6 +148,7 @@ class GlassSelect<T> extends StatelessWidget {
   final Key? extraOptionKey;
   final VoidCallback? onExtraOption;
   final bool centerSelectedLabel;
+  final bool nativeBackdrop;
 
   const GlassSelect({
     super.key,
@@ -159,6 +160,7 @@ class GlassSelect<T> extends StatelessWidget {
     this.extraOptionKey,
     this.onExtraOption,
     this.centerSelectedLabel = false,
+    this.nativeBackdrop = false,
   });
 
   Future<void> _choose(BuildContext context) async {
@@ -264,6 +266,7 @@ class GlassSelect<T> extends StatelessWidget {
     button: true,
     label: '$title：${options[value]}',
     child: LiquidGlass(
+      nativeBackdrop: nativeBackdrop,
       tintAlphaOverride: 0.14,
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 11),
       onTap: onChanged == null ? null : () => _choose(context),

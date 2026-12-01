@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import 'package:class_manager/models/agenda_event.dart';
+import 'package:class_manager/models/todo_task.dart';
 import 'package:class_manager/state/app_state.dart';
 import 'package:class_manager/theme/palette.dart';
 import 'package:class_manager/utils/weeks.dart';
@@ -28,7 +29,7 @@ Future<void> openAgendaEditor(
       if (context.mounted) {
         ScaffoldMessenger.of(
           context,
-        ).showSnackBar(const SnackBar(content: Text('日程已保存，可手动切换到日程模式查看')));
+        ).showSnackBar(const SnackBar(content: Text('日程已保存，可切换到课程＋日程查看')));
       }
     }
   }
@@ -37,12 +38,13 @@ Future<void> openAgendaEditor(
 
 Future<bool> confirmAgendaDeletion(
   BuildContext context,
-  AgendaEvent event,
-) async =>
+  AgendaEvent event, {
+  bool task = false,
+}) async =>
     await showDialog<bool>(
       context: context,
       builder: (ctx) => GlassDialog(
-        title: const Text('删除日程'),
+        title: Text(task ? '删除任务' : '删除日程'),
         content: Text(
           '确定删除「${event.name}」吗？',
           style: const TextStyle(color: Colors.white70),
@@ -65,7 +67,15 @@ Future<bool> confirmAgendaDeletion(
 class AgendaEditScreen extends StatefulWidget {
   final AgendaEvent? event;
   final DateTime? initialDate;
-  const AgendaEditScreen({super.key, this.event, this.initialDate});
+  final TodoTask? task;
+  final bool editingTask;
+  const AgendaEditScreen({
+    super.key,
+    this.event,
+    this.initialDate,
+    this.task,
+    this.editingTask = false,
+  });
   @override
   State<AgendaEditScreen> createState() => _AgendaEditScreenState();
 }
@@ -81,11 +91,15 @@ class _AgendaEditScreenState extends State<AgendaEditScreen> {
   String? _customCategory;
   int? _customColor;
   bool _saving = false;
+  late PlanScope _scope;
+  late bool _completed;
 
   @override
   void initState() {
     super.initState();
-    final event = widget.event;
+    final event = widget.task?.event ?? widget.event;
+    _scope = widget.task?.scope ?? PlanScope.day;
+    _completed = widget.task?.completed ?? false;
     final now = DateTime.now();
     final date = widget.initialDate ?? now;
     _start =
@@ -119,19 +133,23 @@ class _AgendaEditScreenState extends State<AgendaEditScreen> {
     }
     setState(() => _saving = true);
     try {
-      final saved = await context.read<AppState>().saveAgendaEvent(
-        AgendaEvent(
-          id: widget.event?.id,
-          name: _name.text,
-          startAt: _start,
-          endAt: _end,
-          category: _category,
-          customCategory: _customCategory,
-          customColorValue: _customColor,
-          location: _location.text.trim(),
-          description: _description.text.trim(),
-        ),
+      final event = AgendaEvent(
+        id: widget.task?.id ?? widget.event?.id,
+        name: _name.text,
+        startAt: _start,
+        endAt: _end,
+        category: _category,
+        customCategory: _customCategory,
+        customColorValue: _customColor,
+        location: _location.text.trim(),
+        description: _description.text.trim(),
       );
+      final state = context.read<AppState>();
+      final saved = widget.editingTask
+          ? (await state.saveTodoTask(
+              TodoTask(event: event, scope: _scope, completed: _completed),
+            )).event
+          : await state.saveAgendaEvent(event);
       if (mounted) Navigator.of(context).pop(saved);
     } catch (_) {
       if (mounted) {
@@ -142,13 +160,23 @@ class _AgendaEditScreenState extends State<AgendaEditScreen> {
   }
 
   Future<void> _delete() async {
-    if (_saving || widget.event == null) return;
-    if (!await confirmAgendaDeletion(context, widget.event!) || !mounted) {
+    final event = widget.task?.event ?? widget.event;
+    if (_saving || event == null) return;
+    if (!await confirmAgendaDeletion(
+          context,
+          event,
+          task: widget.editingTask,
+        ) ||
+        !mounted) {
       return;
     }
     setState(() => _saving = true);
     try {
-      await context.read<AppState>().deleteAgendaEvent(widget.event!);
+      if (widget.editingTask) {
+        await context.read<AppState>().deleteTodoTask(widget.task!);
+      } else {
+        await context.read<AppState>().deleteAgendaEvent(event);
+      }
       if (mounted) Navigator.of(context).pop();
     } catch (_) {
       if (mounted) {
@@ -228,7 +256,9 @@ class _AgendaEditScreenState extends State<AgendaEditScreen> {
         labelStyle: const TextStyle(color: Colors.white70),
       ),
       validator: required
-          ? (value) => value == null || value.trim().isEmpty ? '请填写日程名称' : null
+          ? (value) => value == null || value.trim().isEmpty
+                ? (widget.editingTask ? '请填写任务名称' : '请填写日程名称')
+                : null
           : null,
     ),
   );
@@ -291,7 +321,7 @@ class _AgendaEditScreenState extends State<AgendaEditScreen> {
     final label = await showDialog<String>(
       context: context,
       builder: (ctx) => GlassDialog(
-        title: const Text('自定义日程类型'),
+        title: Text(widget.editingTask ? '自定义任务类型' : '自定义日程类型'),
         content: Form(
           key: form,
           child: TextFormField(
@@ -400,10 +430,10 @@ class _AgendaEditScreenState extends State<AgendaEditScreen> {
         children: [
           Row(
             children: [
-              const Expanded(
+              Expanded(
                 child: Text(
-                  '日程卡片颜色',
-                  style: TextStyle(color: Colors.white, fontSize: 15),
+                  widget.editingTask ? '任务卡片颜色' : '日程卡片颜色',
+                  style: const TextStyle(color: Colors.white, fontSize: 15),
                 ),
               ),
               TextButton(
@@ -480,7 +510,9 @@ class _AgendaEditScreenState extends State<AgendaEditScreen> {
                   const SizedBox(width: 12),
                   Expanded(
                     child: Text(
-                      widget.event == null ? '添加日程' : '编辑日程',
+                      widget.editingTask
+                          ? (widget.task == null ? '添加任务' : '编辑任务')
+                          : (widget.event == null ? '添加日程' : '编辑日程'),
                       style: const TextStyle(
                         color: Colors.white,
                         fontSize: 18,
@@ -503,7 +535,52 @@ class _AgendaEditScreenState extends State<AgendaEditScreen> {
                 child: ListView(
                   padding: const EdgeInsets.fromLTRB(16, 0, 16, 40),
                   children: [
-                    _field('日程名称 *', _name, 'agenda_name', required: true),
+                    _field(
+                      widget.editingTask ? '任务名称 *' : '日程名称 *',
+                      _name,
+                      'agenda_name',
+                      required: true,
+                    ),
+                    if (widget.editingTask) ...[
+                      const SizedBox(height: 12),
+                      LiquidGlass(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const Text(
+                              '计划归属',
+                              style: TextStyle(
+                                color: Colors.white70,
+                                fontSize: 13,
+                              ),
+                            ),
+                            const SizedBox(height: 8),
+                            SizedBox(
+                              width: double.infinity,
+                              child: GlassSelect<PlanScope>(
+                                key: const ValueKey('todo_scope'),
+                                title: '计划归属',
+                                value: _scope,
+                                centerSelectedLabel: true,
+                                options: {
+                                  for (final s in PlanScope.values) s: s.label,
+                                },
+                                onChanged: (s) => setState(() => _scope = s),
+                              ),
+                            ),
+                            SwitchListTile(
+                              contentPadding: EdgeInsets.zero,
+                              title: const Text(
+                                '已完成',
+                                style: TextStyle(color: Colors.white),
+                              ),
+                              value: _completed,
+                              onChanged: (v) => setState(() => _completed = v),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
                     const SizedBox(height: 12),
                     _timeRow(true),
                     const SizedBox(height: 10),
@@ -514,9 +591,9 @@ class _AgendaEditScreenState extends State<AgendaEditScreen> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Text(
-                            '日程类型',
-                            style: TextStyle(
+                          Text(
+                            widget.editingTask ? '任务类型' : '日程类型',
+                            style: const TextStyle(
                               color: Colors.white70,
                               fontSize: 13,
                             ),
@@ -529,7 +606,7 @@ class _AgendaEditScreenState extends State<AgendaEditScreen> {
                               value: _customCategory == null
                                   ? _category.name
                                   : 'custom:$_customCategory',
-                              title: '日程类型',
+                              title: widget.editingTask ? '任务类型' : '日程类型',
                               centerSelectedLabel: true,
                               extraOptionLabel: '增加自定义类型',
                               extraOptionKey: const ValueKey(
@@ -570,16 +647,16 @@ class _AgendaEditScreenState extends State<AgendaEditScreen> {
                       'agenda_description',
                       lines: 4,
                     ),
-                    if (widget.event != null) ...[
+                    if (widget.event != null || widget.task != null) ...[
                       const SizedBox(height: 20),
                       LiquidGlass(
                         tintColor: theme,
                         tintAlphaOverride: 0.12,
                         onTap: _saving ? null : _delete,
-                        child: const Center(
+                        child: Center(
                           child: Text(
-                            '删除日程',
-                            style: TextStyle(
+                            widget.editingTask ? '删除任务' : '删除日程',
+                            style: const TextStyle(
                               color: Color(0xFFFF9A9A),
                               fontWeight: FontWeight.w700,
                             ),

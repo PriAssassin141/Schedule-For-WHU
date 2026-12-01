@@ -138,7 +138,7 @@ void main() {
 
   testWidgets('未来年份提供法定节日，明确调休需手动补充', (tester) async {
     final state = AppState.memory()
-      ..settings = AppSettings(startDate: '2027-09-06')
+      ..settings = AppSettings(startDate: '2028-09-04')
       ..browseWeek = 1;
     await openSettings(tester, state);
     await tester.scrollUntilVisible(

@@ -169,8 +169,8 @@ class _ScheduleAdjustmentScreenState extends State<ScheduleAdjustmentScreen> {
                 const SizedBox(height: 12),
                 LiquidGlass(
                   child: const Text(
-                    'Tips：2026年以后的调休安排仅为预测，如有需要请根据实际安排手动设置调休日期，'
-                    '手动设置的调休日期优先级高于预测的国家安排日期',
+                    'Tips：2025—2027年已按官方放假及调休安排更新。2028年以后的安排仅预置法定节日日期，'
+                    '如有需要请根据实际安排手动设置调休日期。手动设置优先于国家安排。',
                     style: TextStyle(
                       fontSize: 12,
                       height: 1.6,

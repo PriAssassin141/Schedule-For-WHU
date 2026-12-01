@@ -10,7 +10,7 @@ import 'package:class_manager/utils/weeks.dart';
 void main() {
   test('年份连续支持2025至2035，未来日期不包含推测的补班', () {
     expect(HolidayCalendar.supportedYears, List.generate(11, (i) => 2025 + i));
-    for (var year = 2027; year <= 2035; year++) {
+    for (var year = 2028; year <= 2035; year++) {
       final rules = HolidayCalendar.forYear(year);
       expect(rules.length, year == 2028 || year == 2031 ? 12 : 13);
       expect(rules.every((r) => r.type == AdjustmentType.rest), isTrue);

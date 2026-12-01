@@ -6,6 +6,7 @@ import 'package:class_manager/models/app_settings.dart';
 import 'package:class_manager/models/course.dart';
 import 'package:class_manager/models/exam.dart';
 import 'package:class_manager/models/agenda_event.dart';
+import 'package:class_manager/models/todo_task.dart';
 
 /// SQLite 本地数据库（drift 亦可用，这里选用更轻量的 sqflite）。
 class AppDatabase {
@@ -24,7 +25,7 @@ class AppDatabase {
         );
     _db = await openDatabase(
       path,
-      version: 3,
+      version: 4,
       onCreate: _onCreate,
       onUpgrade: (db, oldVersion, newVersion) async {
         if (oldVersion < 2) await _createAgendaTable(db);
@@ -34,6 +35,16 @@ class AppDatabase {
           );
           await db.execute(
             'ALTER TABLE agenda_events ADD COLUMN custom_color INTEGER',
+          );
+        }
+        if (oldVersion < 4) {
+          await _createTodoTable(db);
+          // Copy each legacy agenda once inside the schema-upgrade transaction.
+          // Keep the old table as a backup; reopening/deleting tasks never reruns
+          // this migration or recreates a task the user deliberately removed.
+          await db.execute(
+            '''INSERT INTO todo_tasks(name,start_at,end_at,description,location,category,custom_category,custom_color)
+            SELECT name,start_at,end_at,description,location,category,custom_category,custom_color FROM agenda_events''',
           );
         }
       },
@@ -49,6 +60,7 @@ class AppDatabase {
 
   Future<void> _onCreate(Database db, int version) async {
     await _createAgendaTable(db);
+    await _createTodoTable(db);
     await db.execute('''
       CREATE TABLE courses(
         id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -83,6 +95,43 @@ class AppDatabase {
   }
 
   // ---------- 课程 ----------
+  Future<void> _createTodoTable(Database db) async {
+    await db.execute('''CREATE TABLE IF NOT EXISTS todo_tasks(
+      id INTEGER PRIMARY KEY AUTOINCREMENT, name TEXT NOT NULL,
+      start_at TEXT NOT NULL, end_at TEXT NOT NULL,
+      description TEXT NOT NULL DEFAULT '', location TEXT NOT NULL DEFAULT '',
+      category TEXT NOT NULL DEFAULT 'work', custom_category TEXT, custom_color INTEGER,
+      plan_scope TEXT NOT NULL DEFAULT 'day', completed INTEGER NOT NULL DEFAULT 0,
+      CHECK(end_at > start_at)
+    )''');
+    await db.execute(
+      'CREATE INDEX IF NOT EXISTS todo_tasks_time ON todo_tasks(start_at,end_at)',
+    );
+  }
+
+  Future<List<TodoTask>> loadTodoTasks() async => (await (await database).query(
+    'todo_tasks',
+    orderBy: 'start_at, id',
+  )).map(TodoTask.fromMap).toList();
+  Future<int> insertTodoTask(TodoTask task) async =>
+      (await database).insert('todo_tasks', task.toMap()..remove('id'));
+  Future<void> updateTodoTask(TodoTask task) async {
+    await (await database).update(
+      'todo_tasks',
+      task.toMap(),
+      where: 'id = ?',
+      whereArgs: [task.id],
+    );
+  }
+
+  Future<void> deleteTodoTask(int id) async {
+    await (await database).delete(
+      'todo_tasks',
+      where: 'id = ?',
+      whereArgs: [id],
+    );
+  }
+
   Future<void> _createAgendaTable(Database db) async {
     await db.execute('''CREATE TABLE IF NOT EXISTS agenda_events(
       id INTEGER PRIMARY KEY AUTOINCREMENT,

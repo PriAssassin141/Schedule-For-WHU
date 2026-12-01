@@ -7,6 +7,7 @@ import 'package:class_manager/services/schedule_resolver.dart';
 import 'package:class_manager/state/app_state.dart';
 import 'package:class_manager/utils/weeks.dart';
 import 'package:class_manager/widgets/glass_dialog.dart';
+import 'package:class_manager/widgets/course_transfer_dialog.dart';
 
 /// 先查看本次授课信息，明确选择编辑后再进入原课程的编辑页。
 Future<void> showCourseInfoDialog(
@@ -14,11 +15,15 @@ Future<void> showCourseInfoDialog(
   CourseOccurrence occurrence,
 ) async {
   final state = context.read<AppState>();
-  final edit = await showDialog<bool>(
+  final edit = await showDialog<Object>(
     context: context,
     barrierColor: Colors.black54,
     builder: (_) => CourseInfoDialog(occurrence: occurrence),
   );
+  if (edit == 'transfer' && context.mounted) {
+    await showCourseTransferDialog(context, occurrence);
+    return;
+  }
   if (edit == true && context.mounted) {
     await Navigator.of(context).push(
       MaterialPageRoute(
@@ -123,11 +128,15 @@ class CourseInfoDialog extends StatelessWidget {
                   _InfoRow(
                     label: '时间',
                     value:
-                        '第${course.startPeriod}～${course.endPeriod}节 · '
-                        '${periodOf(course.startPeriod).start}～${periodOf(course.endPeriod).end}',
+                        '第${occurrence.startPeriod}～${occurrence.endPeriod}节 · '
+                        '${periodOf(occurrence.startPeriod).start}～${periodOf(occurrence.endPeriod).end}',
                   ),
                   _InfoRow(
-                    label: makeup ? '补课日' : '日期',
+                    label: occurrence.transfer != null
+                        ? '调课日'
+                        : makeup
+                        ? '补课日'
+                        : '日期',
                     value:
                         '${fmtDate(occurrence.date)} '
                         '${weekdayName(occurrence.date.weekday)}',
@@ -139,6 +148,11 @@ class CourseInfoDialog extends StatelessWidget {
                           '${fmtDate(occurrence.sourceDate)} '
                           '${weekdayName(occurrence.sourceDate.weekday)}',
                     ),
+                  if (occurrence.transfer != null)
+                    _InfoRow(
+                      label: '原日期',
+                      value: occurrence.transfer!.originalDate,
+                    ),
                   if (course.note.trim().isNotEmpty)
                     _InfoRow(label: '备注', value: course.note),
                 ],
@@ -146,14 +160,21 @@ class CourseInfoDialog extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 16),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.end,
+          Wrap(
+            alignment: WrapAlignment.end,
+            spacing: 10,
+            runSpacing: 8,
             children: [
               GlassDialogButton(
                 onPressed: () => Navigator.of(context).pop(false),
                 label: '关闭',
               ),
-              const SizedBox(width: 12),
+              GlassDialogButton(
+                key: const ValueKey('course_info_transfer'),
+                label: '调课',
+                icon: Icons.swap_horiz_rounded,
+                onPressed: () => Navigator.of(context).pop('transfer'),
+              ),
               GlassDialogButton(
                 key: const ValueKey('course_info_edit'),
                 onPressed: () => Navigator.of(context).pop(true),

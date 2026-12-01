@@ -8,6 +8,19 @@ artifacts = project / 'artifacts'
 artifacts.mkdir(exist_ok=True)
 baseline_path = project / '.packaging' / 'ClassManager-v1.0.3-base.zip'
 new_files = [
+    'lib/models/card_display_settings.dart',
+    'lib/widgets/calendar_card_content.dart',
+    'test/card_display_test.dart',
+    'lib/models/course_transfer.dart',
+    'lib/models/todo_task.dart',
+    'lib/services/todo_layout.dart',
+    'lib/widgets/todo_view.dart',
+    'lib/widgets/course_transfer_dialog.dart',
+    'test/planner_test.dart',
+    'test/planner_ui_test.dart',
+    'test/holiday_2027_test.dart',
+    'tools/planner_preview_test.dart',
+    'docs/PLANNER.md',
     'lib/models/schedule_adjustment.dart',
     'lib/services/holiday_calendar.dart',
     'lib/services/schedule_resolver.dart',
@@ -89,12 +102,12 @@ with zipfile.ZipFile(baseline_path) as baseline:
         ))
         changes.append(name)
     selected = sorted(set(baseline_files + new_files))
-    source_zip = artifacts / 'ClassManager-v1.1.0-source.zip'
+    source_zip = artifacts / 'ClassManager-v1.2.0-source.zip'
     with zipfile.ZipFile(source_zip, 'w', zipfile.ZIP_DEFLATED) as archive:
         for name in selected:
             archive.write(project / name, f'ClassManager-New/{name}')
 
-patch_path = artifacts / 'ClassManager-v1.0.3-to-v1.1.0.patch'
+patch_path = artifacts / 'ClassManager-v1.0.3-to-v1.2.0.patch'
 patch_path.write_text(''.join(patch_parts), encoding='utf-8', newline='\n')
 print(json.dumps({'changed_files': changes, 'patch': str(patch_path),
                   'source_zip': str(source_zip), 'patch_bytes': patch_path.stat().st_size},
