@@ -30,10 +30,10 @@ https://pan.quark.cn/s/b57d9dfe897a
 3. 版本相同且时间不更新，或者网盘版本较低：在弹窗独立玻璃栏显示「当前为最新版本，无需更新」，隐藏网盘版本号、更新时间和更新内容，不推荐降级。
 4. 本机版本或发布标识无法读取：明确提示无法核对，不当作已是最新版。
 
-当前 v1.2.1 安装包的默认发布标识为 `202612012205`，构建号为21，与 `artifacts/更新日志.json` 的 `update-time` 一致。发布后续版本时，**新 APK 内的时间必须和网盘 JSON 的 `update-time` 一致**，否则同版本会一直提示更新。可以修改 `lib/config/release_metadata.dart` 的默认值，也可以构建时指定：
+当前 v1.2.1 安装包的默认发布标识为 `202612012315`，构建号为22，与 `artifacts/更新日志.json` 的 `update-time` 一致。发布后续版本时，**新 APK 内的时间必须和网盘 JSON 的 `update-time` 一致**，否则同版本会一直提示更新。可以修改 `lib/config/release_metadata.dart` 的默认值，也可以构建时指定：
 
 ```powershell
-flutter build apk --release --dart-define=APP_RELEASE_UPDATE_TIME=202612012205
+flutter build apk --release --dart-define=APP_RELEASE_UPDATE_TIME=202612012315
 ```
 
 每次发布同时更新 `pubspec.yaml` 的版本/构建号（同版本修订也建议提高构建号），先准备对应 APK，再发布新 JSON，避免提醒更新但尚无安装包。仅更新网盘日志不会改变已安装 APK 的本机发布标识。

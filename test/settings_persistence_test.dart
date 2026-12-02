@@ -68,6 +68,23 @@ void main() {
     expect(loadedMap['wallpaper_path'], '/wall.jpg');
   });
 
+  test('跨天折叠状态可持久化，旧设置与切换其他设置均安全', () {
+    expect(settingsFromRows(const []).todoMultiDayCollapsed, isFalse);
+    final folded = AppSettings(todoMultiDayCollapsed: true, userName: '测试');
+    final loaded = settingsFromRows(
+      rowsOf(folded.copyWith(liquidGlass: false)),
+    );
+    expect(loaded.todoMultiDayCollapsed, isTrue);
+    expect(loaded.userName, '测试');
+    expect(loaded.liquidGlass, isFalse);
+    expect(
+      settingsFromRows(
+        rowsOf(loaded.copyWith(todoMultiDayCollapsed: false)),
+      ).todoMultiDayCollapsed,
+      isFalse,
+    );
+  });
+
   test('未存过的字段使用默认值；空值不会被当成字符串', () {
     // 空表
     final fresh = settingsFromRows(const []);

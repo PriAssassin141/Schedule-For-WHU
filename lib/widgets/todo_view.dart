@@ -611,6 +611,92 @@ class _TodoViewState extends State<TodoView> {
     );
   }
 
+  Future<void> _toggleMultiDay() async {
+    final state = context.read<AppState>();
+    try {
+      await state.updateSettings(
+        state.settings.copyWith(
+          todoMultiDayCollapsed: !state.settings.todoMultiDayCollapsed,
+        ),
+      );
+    } catch (_) {
+      if (mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(const SnackBar(content: Text('保存失败，请重试')));
+      }
+    }
+  }
+
+  Widget _multiDayHeader(List<TodoTask> tasks, bool collapsed) {
+    final completed = tasks.where((task) => task.completed).length;
+    final summary =
+        '${tasks.length}项活动${completed > 0 ? ' · 已完成$completed项' : ''}';
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
+    return SizedBox(
+      height: 32,
+      child: Semantics(
+        expanded: !collapsed,
+        child: Tooltip(
+          message: collapsed ? '展开跨天活动' : '收起跨天活动',
+          child: TextButton(
+            key: const ValueKey('todo_multiday_toggle'),
+            onPressed: _toggleMultiDay,
+            style: TextButton.styleFrom(
+              padding: const EdgeInsets.only(right: 10),
+              minimumSize: const Size(0, 32),
+              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              foregroundColor: Colors.white70,
+            ),
+            child: Row(
+              children: [
+                const SizedBox(
+                  key: ValueKey('todo_multiday_label_box'),
+                  width: 42,
+                  height: 32,
+                  child: Center(
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        '跨天',
+                        key: ValueKey('todo_multiday_label'),
+                        maxLines: 1,
+                        style: TextStyle(
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w600,
+                          color: Colors.white,
+                          height: 1.2,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    summary,
+                    key: const ValueKey('todo_multiday_summary'),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontSize: 12, color: Colors.white70),
+                  ),
+                ),
+                const SizedBox(width: 6),
+                AnimatedRotation(
+                  turns: collapsed ? 0 : 0.5,
+                  duration: reduceMotion
+                      ? Duration.zero
+                      : const Duration(milliseconds: 160),
+                  child: const Icon(Icons.expand_more_rounded, size: 20),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   Widget _timeline(List<TodoTask> tasks, DateTime start, int days) {
     final placements = TodoLayout.timed(tasks, start, days);
     final range = TodoLayout.inRange(
@@ -619,6 +705,7 @@ class _TodoViewState extends State<TodoView> {
       TodoLayout.addDays(start, days),
     );
     final multi = range.where((t) => t.multiDay).toList();
+    final collapsed = context.read<AppState>().settings.todoMultiDayCollapsed;
     return LayoutBuilder(
       builder: (ctx, box) {
         final lanes = placements.isEmpty
@@ -628,157 +715,192 @@ class _TodoViewState extends State<TodoView> {
             ? lanes * 100.0 + 42
             : math.max(686.0, lanes * 68.0 * days + 42);
         final width = math.max(box.maxWidth, minimumWidth);
-        return SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          child: SizedBox(
-            width: width,
-            height: box.maxHeight,
-            child: Column(
-              children: [
-                Row(
-                  key: const ValueKey('todo_date_headers'),
-                  children: [
-                    const SizedBox(width: 42),
-                    for (var i = 0; i < days; i++)
-                      Expanded(
-                        child: TextButton(
-                          style: TextButton.styleFrom(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 2,
-                              vertical: 3,
-                            ),
-                            minimumSize: const Size(0, 30),
-                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                          ),
-                          onPressed: () => _openDate(
-                            TodoLayout.addDays(start, i),
-                            TodoCalendarView.day,
-                          ),
-                          child: Text(
-                            '${weekdayName(TodoLayout.addDays(start, i).weekday)} ${TodoLayout.addDays(start, i).month}/${TodoLayout.addDays(start, i).day}',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            textAlign: TextAlign.center,
-                            style: const TextStyle(
-                              color: Colors.white70,
-                              fontSize: 10.5,
-                              height: 1.1,
-                            ),
-                          ),
-                        ),
-                      ),
-                  ],
-                ),
-                if (multi.isNotEmpty)
-                  ConstrainedBox(
-                    constraints: BoxConstraints(
-                      maxHeight: math.max(30, box.maxHeight * 0.32),
-                    ),
-                    child: SingleChildScrollView(
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.start,
+        final contentHeight = math.max(
+          0.0,
+          box.maxHeight - (multi.isEmpty ? 0 : 32),
+        );
+        return Column(
+          children: [
+            // Keep the count and fold button visible while the week pans sideways.
+            if (multi.isNotEmpty) _multiDayHeader(multi, collapsed),
+            Expanded(
+              child: SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: SizedBox(
+                  width: width,
+                  height: contentHeight,
+                  child: Column(
+                    children: [
+                      Row(
+                        key: const ValueKey('todo_date_headers'),
                         children: [
-                          const SizedBox(
-                            width: 42,
-                            child: Text(
-                              '跨天',
-                              style: TextStyle(
-                                color: Colors.white60,
-                                fontSize: 11,
+                          const SizedBox(width: 42),
+                          for (var i = 0; i < days; i++)
+                            Expanded(
+                              child: TextButton(
+                                style: TextButton.styleFrom(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 2,
+                                    vertical: 3,
+                                  ),
+                                  minimumSize: const Size(0, 30),
+                                  tapTargetSize:
+                                      MaterialTapTargetSize.shrinkWrap,
+                                ),
+                                onPressed: () => _openDate(
+                                  TodoLayout.addDays(start, i),
+                                  TodoCalendarView.day,
+                                ),
+                                child: Text(
+                                  '${weekdayName(TodoLayout.addDays(start, i).weekday)} ${TodoLayout.addDays(start, i).month}/${TodoLayout.addDays(start, i).day}',
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  textAlign: TextAlign.center,
+                                  style: const TextStyle(
+                                    color: Colors.white70,
+                                    fontSize: 10.5,
+                                    height: 1.1,
+                                  ),
+                                ),
                               ),
                             ),
-                          ),
-                          Expanded(child: _spanRows(multi, start, days)),
                         ],
                       ),
-                    ),
-                  ),
-                if (range.isEmpty)
-                  const Padding(
-                    padding: EdgeInsets.all(8),
-                    child: Text(
-                      '暂无任务，点击右上角 ＋ 制定计划',
-                      style: TextStyle(color: Colors.white70, fontSize: 12),
-                    ),
-                  ),
-                Expanded(
-                  child: _TaskHours(
-                    key: ValueKey('todo_timeline_${fmtDate(start)}_$days'),
-                    initialHour: placements.isEmpty
-                        ? 7
-                        : math.max(
-                            0,
-                            placements
-                                    .map((p) => p.startMinute / 60)
-                                    .reduce(math.min) -
-                                1,
-                          ),
-                    child: SizedBox(
-                      height: 24 * 64,
-                      child: Stack(
-                        children: [
-                          for (var hour = 0; hour < 24; hour++)
-                            Positioned(
-                              left: 0,
-                              right: 0,
-                              top: hour * 64,
-                              child: Row(
-                                children: [
-                                  SizedBox(
-                                    width: 42,
-                                    child: Text(
-                                      '${hour.toString().padLeft(2, '0')}:00',
-                                      style: const TextStyle(
-                                        color: Colors.white60,
-                                        fontSize: 10,
-                                      ),
-                                    ),
+                      if (multi.isNotEmpty)
+                        TweenAnimationBuilder<double>(
+                          tween: Tween(end: collapsed ? 0 : 1),
+                          curve: Curves.easeInOutCubic,
+                          duration: MediaQuery.disableAnimationsOf(context)
+                              ? Duration.zero
+                              : const Duration(milliseconds: 160),
+                          builder: (context, fraction, child) => fraction <= 0
+                              ? const SizedBox.shrink()
+                              : ClipRect(
+                                  child: Align(
+                                    alignment: Alignment.topCenter,
+                                    heightFactor: fraction,
+                                    child: child,
                                   ),
-                                  const Expanded(
-                                    child: Divider(
-                                      color: Colors.white12,
-                                      height: 1,
-                                    ),
+                                ),
+                          child: ConstrainedBox(
+                            key: const ValueKey('todo_multiday_expanded'),
+                            constraints: BoxConstraints(
+                              maxHeight: math.min(
+                                120,
+                                math.max(30, contentHeight * 0.25),
+                              ),
+                            ),
+                            child: SingleChildScrollView(
+                              key: const ValueKey('todo_multiday_list'),
+                              child: Row(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  const SizedBox(width: 42),
+                                  Expanded(
+                                    child: _spanRows(multi, start, days),
                                   ),
                                 ],
                               ),
                             ),
-                          for (var day = 0; day <= days; day++)
-                            Positioned(
-                              left: 42 + day * (width - 42) / days,
-                              top: 0,
-                              bottom: 0,
-                              child: Container(
-                                width: 0.5,
-                                color: Colors.white12,
-                              ),
+                          ),
+                        ),
+                      if (range.isEmpty)
+                        const Padding(
+                          padding: EdgeInsets.all(8),
+                          child: Text(
+                            '暂无任务，点击右上角 ＋ 制定计划',
+                            style: TextStyle(
+                              color: Colors.white70,
+                              fontSize: 12,
                             ),
-                          for (final p in placements)
-                            Positioned(
-                              left:
-                                  42 +
-                                  (p.day + p.lane / p.laneCount) *
-                                      (width - 42) /
-                                      days +
-                                  2,
-                              top: p.startMinute / 60 * 64,
-                              width: (width - 42) / days / p.laneCount - 4,
-                              height:
-                                  math.max(
-                                    32,
-                                    (p.endMinute - p.startMinute) / 60 * 64,
-                                  ) -
-                                  2,
-                              child: ClipRect(child: _bar(p.task)),
+                          ),
+                        ),
+                      Expanded(
+                        child: _TaskHours(
+                          key: ValueKey(
+                            'todo_timeline_${fmtDate(start)}_$days',
+                          ),
+                          initialHour: placements.isEmpty
+                              ? 7
+                              : math.max(
+                                  0,
+                                  placements
+                                          .map((p) => p.startMinute / 60)
+                                          .reduce(math.min) -
+                                      1,
+                                ),
+                          child: SizedBox(
+                            height: 24 * 64,
+                            child: Stack(
+                              children: [
+                                for (var hour = 0; hour < 24; hour++)
+                                  Positioned(
+                                    left: 0,
+                                    right: 0,
+                                    top: hour * 64,
+                                    child: Row(
+                                      children: [
+                                        SizedBox(
+                                          width: 42,
+                                          child: Text(
+                                            '${hour.toString().padLeft(2, '0')}:00',
+                                            style: const TextStyle(
+                                              color: Colors.white60,
+                                              fontSize: 10,
+                                            ),
+                                          ),
+                                        ),
+                                        const Expanded(
+                                          child: Divider(
+                                            color: Colors.white12,
+                                            height: 1,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                for (var day = 0; day <= days; day++)
+                                  Positioned(
+                                    left: 42 + day * (width - 42) / days,
+                                    top: 0,
+                                    bottom: 0,
+                                    child: Container(
+                                      width: 0.5,
+                                      color: Colors.white12,
+                                    ),
+                                  ),
+                                for (final p in placements)
+                                  Positioned(
+                                    left:
+                                        42 +
+                                        (p.day + p.lane / p.laneCount) *
+                                            (width - 42) /
+                                            days +
+                                        2,
+                                    top: p.startMinute / 60 * 64,
+                                    width:
+                                        (width - 42) / days / p.laneCount - 4,
+                                    height:
+                                        math.max(
+                                          32,
+                                          (p.endMinute - p.startMinute) /
+                                              60 *
+                                              64,
+                                        ) -
+                                        2,
+                                    child: ClipRect(child: _bar(p.task)),
+                                  ),
+                              ],
                             ),
-                        ],
+                          ),
+                        ),
                       ),
-                    ),
+                    ],
                   ),
                 ),
-              ],
+              ),
             ),
-          ),
+          ],
         );
       },
     );

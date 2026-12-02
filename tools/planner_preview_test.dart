@@ -226,6 +226,38 @@ void main() {
     tester.view.physicalSize = const Size(1080, 2400);
     tester.view.devicePixelRatio = 3;
     await tester.pumpAndSettle();
+    await state.setHomeViewMode(HomeViewMode.combined);
+    state.setAgendaDate(DateTime(2026, 12, 1));
+    const names = ['UI界面设计', '记忆机制实验', '人工智能作业', '工程伦理刷课', '数学作业', '期末项目整理'];
+    for (var i = 0; i < names.length; i++) {
+      await state.saveTodoTask(
+        TodoTask(
+          event: AgendaEvent(
+            name: names[i],
+            startAt: DateTime(2026, 12, 1, 9 + i),
+            endAt: DateTime(2026, 12, 10 + i, 18),
+            category: AgendaCategory.values[i % AgendaCategory.values.length],
+          ),
+          completed: i == 1,
+        ),
+      );
+    }
+    for (final liquid in [true, false]) {
+      await state.updateSettings(
+        state.settings.copyWith(
+          liquidGlass: liquid,
+          todoCalendarView: TodoCalendarView.week,
+          todoMultiDayCollapsed: false,
+        ),
+      );
+      await tester.pumpAndSettle();
+      await capture('multiday-expanded-${liquid ? 'liquid' : 'gaussian'}');
+      await tester.tap(find.byKey(const ValueKey('todo_multiday_toggle')));
+      await tester.pumpAndSettle();
+      await capture('multiday-collapsed-${liquid ? 'liquid' : 'gaussian'}');
+    }
+    await state.updateSettings(state.settings.copyWith(liquidGlass: true));
+    await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('dock_tab_2')));
     await tester.pumpAndSettle();
     await tester.tap(find.text('个性化设置'));

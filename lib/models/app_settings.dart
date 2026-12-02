@@ -59,6 +59,8 @@ class AppSettings {
   final TodoCalendarView? _todoCalendarView;
   TodoCalendarView get todoCalendarView =>
       _todoCalendarView ?? TodoCalendarView.week;
+  final bool? _todoMultiDayCollapsed;
+  bool get todoMultiDayCollapsed => _todoMultiDayCollapsed ?? false;
   // A newly added field can be null on instances retained by hot reload:
   // constructors are not rerun. Keep the public setting non-null even then.
   final List<String>? _agendaCustomCategories;
@@ -88,6 +90,7 @@ class AppSettings {
     CardDisplaySettings? cardDisplay,
     List<CourseTransfer> courseTransfers = const [],
     TodoCalendarView? todoCalendarView,
+    bool? todoMultiDayCollapsed,
     List<String>? agendaCustomCategories,
     this.holidayAdjustmentEnabled = false,
     this.useNationalHolidays = true,
@@ -96,6 +99,7 @@ class AppSettings {
        _cardDisplay = cardDisplay ?? const CardDisplaySettings(),
        _courseTransfers = List.unmodifiable(courseTransfers),
        _todoCalendarView = todoCalendarView ?? TodoCalendarView.week,
+       _todoMultiDayCollapsed = todoMultiDayCollapsed ?? false,
        _agendaCustomCategories = agendaCustomCategories == null
            ? null
            : List.unmodifiable(agendaCustomCategories);
@@ -121,6 +125,7 @@ class AppSettings {
       courseTransfers.map((t) => t.toMap()).toList(),
     ),
     'todo_calendar_view': todoCalendarView.name,
+    'todo_multiday_collapsed': todoMultiDayCollapsed ? 1 : 0,
     'agenda_custom_categories': jsonEncode(agendaCustomCategories),
     'holiday_adjustment_enabled': holidayAdjustmentEnabled ? 1 : 0,
     'use_national_holidays': useNationalHolidays ? 1 : 0,
@@ -148,6 +153,7 @@ class AppSettings {
     cardDisplay: CardDisplaySettings.fromStored(m['card_display']),
     courseTransfers: CourseTransfer.decode(m['course_transfers']),
     todoCalendarView: TodoCalendarView.fromStored(m['todo_calendar_view']),
+    todoMultiDayCollapsed: ((m['todo_multiday_collapsed'] as int?) ?? 0) == 1,
     agendaCustomCategories: _decodeCategories(m['agenda_custom_categories']),
     holidayAdjustmentEnabled:
         ((m['holiday_adjustment_enabled'] as int?) ?? 0) == 1,
@@ -177,6 +183,7 @@ class AppSettings {
     CardDisplaySettings? cardDisplay,
     List<CourseTransfer>? courseTransfers,
     TodoCalendarView? todoCalendarView,
+    bool? todoMultiDayCollapsed,
     List<String>? agendaCustomCategories,
     bool? holidayAdjustmentEnabled,
     bool? useNationalHolidays,
@@ -202,6 +209,7 @@ class AppSettings {
     cardDisplay: cardDisplay ?? this.cardDisplay,
     courseTransfers: courseTransfers ?? this.courseTransfers,
     todoCalendarView: todoCalendarView ?? this.todoCalendarView,
+    todoMultiDayCollapsed: todoMultiDayCollapsed ?? this.todoMultiDayCollapsed,
     agendaCustomCategories:
         agendaCustomCategories ?? this.agendaCustomCategories,
     holidayAdjustmentEnabled:

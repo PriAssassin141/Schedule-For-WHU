@@ -178,6 +178,132 @@ void main() {
     }
   });
 
+  testWidgets('大量跨天活动可折叠腾出时间轴，标签居中且横向拖动仍可操作', (tester) async {
+    tester.platformDispatcher.textScaleFactorTestValue = 1.3;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    for (final liquid in [true, false]) {
+      final state = await boot(tester, liquid: liquid);
+      tester.view.physicalSize = const Size(960, 2220);
+      await state.setHomeViewMode(HomeViewMode.combined);
+      state.setAgendaDate(DateTime(2026, 12, 1));
+      final events = <TodoTask>[];
+      for (var i = 0; i < 8; i++) {
+        events.add(
+          await state.saveTodoTask(
+            TodoTask(
+              event: AgendaEvent(
+                name: '跨天活动$i',
+                startAt: DateTime(2026, 12, 1, 9),
+                endAt: DateTime(2026, 12, 10 + i, 18),
+              ),
+              completed: i == 0,
+            ),
+          ),
+        );
+      }
+      await state.saveTodoTask(
+        TodoTask(
+          event: AgendaEvent(
+            name: '当日安排',
+            startAt: DateTime(2026, 12, 1, 15),
+            endAt: DateTime(2026, 12, 1, 16),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final toggle = find.byKey(const ValueKey('todo_multiday_toggle'));
+      final summary = find.byKey(const ValueKey('todo_multiday_summary'));
+      final expanded = find.byKey(const ValueKey('todo_multiday_expanded'));
+      final timeline = find.byKey(const ValueKey('todo_timeline_2026-11-30_7'));
+      expect(find.text('8项活动 · 已完成1项'), findsOneWidget);
+      expect(tester.getSize(expanded).height, lessThanOrEqualTo(120));
+      final labelBox = tester.getRect(
+        find.byKey(const ValueKey('todo_multiday_label_box')),
+      );
+      final label = tester.getRect(
+        find.byKey(const ValueKey('todo_multiday_label')),
+      );
+      expect(label.center.dx, closeTo(labelBox.center.dx, 1));
+      expect(label.center.dy, closeTo(labelBox.center.dy, 1));
+      final scroll = tester.state<ScrollableState>(
+        find.descendant(of: timeline, matching: find.byType(Scrollable)),
+      );
+      scroll.position.jumpTo(600);
+      await tester.pumpAndSettle();
+      final oldHeight = tester.getSize(timeline).height;
+      await tester.tap(toggle);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 80));
+      expect(expanded, findsOneWidget);
+      expect(tester.getSize(timeline).height, greaterThan(oldHeight));
+      await tester.pumpAndSettle();
+      expect(state.settings.todoMultiDayCollapsed, isTrue);
+      expect(expanded, findsNothing);
+      expect(
+        find.byKey(ValueKey('todo_task_${events.first.id}')),
+        findsNothing,
+      );
+      expect(summary, findsOneWidget);
+      expect(tester.getSize(timeline).height, greaterThan(oldHeight + 60));
+      expect(scroll.position.pixels, closeTo(600, 0.1));
+      await tester.tap(toggle);
+      await tester.pumpAndSettle();
+      expect(state.settings.todoMultiDayCollapsed, isFalse);
+      final last = find.byKey(ValueKey('todo_task_${events.last.id}'));
+      final multiScroll = find.descendant(
+        of: find.byKey(const ValueKey('todo_multiday_list')),
+        matching: find.byType(Scrollable),
+      );
+      await tester.scrollUntilVisible(last, 60, scrollable: multiScroll);
+      await tester.pumpAndSettle();
+      await tester.tapAt(tester.getTopLeft(last) + const Offset(10, 10));
+      await tester.pumpAndSettle();
+      expect(find.byKey(const ValueKey('todo_edit')), findsOneWidget);
+      await tester.tap(find.text('关闭'));
+      await tester.pumpAndSettle();
+      final oldHeaderX = tester.getTopLeft(toggle).dx;
+      await tester.drag(
+        find.byKey(const ValueKey('todo_date_headers')),
+        const Offset(-220, 0),
+      );
+      await tester.pumpAndSettle();
+      expect(tester.getTopLeft(toggle).dx, closeTo(oldHeaderX, 0.1));
+      await tester.tap(toggle);
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const ValueKey('todo_hide_done')));
+      await tester.pumpAndSettle();
+      expect(find.text('7项活动'), findsOneWidget);
+      for (final task in events) {
+        await state.saveTodoTask(task.copyWith(completed: true));
+      }
+      await tester.pumpAndSettle();
+      expect(toggle, findsNothing);
+      await tester.tap(find.byKey(const ValueKey('todo_hide_done')));
+      await tester.pumpAndSettle();
+      expect(find.text('8项活动 · 已完成8项'), findsOneWidget);
+      expect(state.settings.todoMultiDayCollapsed, isTrue);
+      await tester.tap(find.byKey(const ValueKey('todo_view_day')));
+      await tester.pumpAndSettle();
+      expect(state.settings.todoMultiDayCollapsed, isTrue);
+      expect(expanded, findsNothing);
+      expect(tester.takeException(), isNull);
+      if (!liquid) {
+        tester.platformDispatcher.accessibilityFeaturesTestValue =
+            const FakeAccessibilityFeatures(disableAnimations: true);
+        addTearDown(
+          tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(toggle);
+        await tester.pump();
+        expect(expanded, findsOneWidget);
+        await tester.pumpAndSettle();
+        expect(tester.binding.hasScheduledFrame, isFalse);
+      }
+      await tester.pumpWidget(const SizedBox());
+    }
+  });
+
   testWidgets('课程卡片调课入口仅改变本次，混合视图显示新时间并可恢复', (tester) async {
     final state = await boot(tester);
     await tester.tap(find.text('数理统计'));

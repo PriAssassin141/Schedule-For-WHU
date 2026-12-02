@@ -4,7 +4,7 @@
 
 本工程从用户指定仓库的 `SFW-V1.0.3` 标签导出，基线提交为
 `0ef75ceb70969e0236bc3bb6793ac23ecf77c93b`，不含后续 v1.1.0 的网页导入与校园网改动。
-原标签内的 `pubspec.yaml` 仍为 `1.0.0+1`；此功能副本现为 `1.2.1+21`，便于识别安装包。
+原标签内的 `pubspec.yaml` 仍为 `1.0.0+1`；此功能副本现为 `1.2.1+22`，便于识别安装包。
 原 `F:\Vibe_Coding\ClassManager` 工程保持原样。
 
 当前唯一工作目录为 `F:\Vibe_Coding\ClassManager-New`。
